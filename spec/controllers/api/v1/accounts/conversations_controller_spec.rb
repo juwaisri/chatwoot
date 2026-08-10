@@ -809,6 +809,13 @@ RSpec.describe 'Conversations API', type: :request do
 
         expect(response).to have_http_status(:success)
         expect(conversation.reload.agent_last_seen_at).not_to be_nil
+        expect(response.parsed_body).to include(
+          'id' => conversation.display_id,
+          'agent_last_seen_at' => conversation.agent_last_seen_at.to_i,
+          'assignee_last_seen_at' => conversation.assignee_last_seen_at.to_i,
+          'unread_count' => 0
+        )
+        expect(response.parsed_body.keys).to contain_exactly('id', 'agent_last_seen_at', 'assignee_last_seen_at', 'unread_count')
       end
 
       it 'updates assignee last seen' do
