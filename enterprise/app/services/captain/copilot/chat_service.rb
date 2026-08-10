@@ -109,6 +109,11 @@ class Captain::Copilot::ChatService < Llm::BaseAiService
         You are currently viewing the conversation with the following details:
         Conversation ID: #{conversation_id}
         Contact ID: #{contact_id}
+
+        The complete conversation history is included below, in chronological order. Read it before answering.
+        Private notes are staff-only context and must never be presented as customer messages.
+
+        #{conversation.to_llm_text(include_private_messages: true)}
       HISTORY
     }]
   end

@@ -31,6 +31,14 @@ RSpec.describe Llm::Models do
       expect(described_class.default_model_for('conversation_faq_generation')).to eq('gpt-5.2')
       expect(described_class.default_model_for('conversation_faq_matching')).to eq('gpt-4.1-mini')
     end
+
+    it 'allows the Mogadra bot model for staff Copilot' do
+      expect(described_class.valid_model_for?('copilot', 'qwen3.7-plus')).to be true
+      expect(described_class.model_config('qwen3.7-plus')).to include(
+        'provider' => 'openai',
+        'display_name' => 'Qwen 3.7 Plus'
+      )
+    end
   end
 
   describe '.models' do

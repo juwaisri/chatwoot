@@ -165,6 +165,9 @@ RSpec.describe Captain::Copilot::ChatService do
     end
 
     it 'includes current viewing history when conversation_id is present' do
+      create(:message, conversation: conversation, account: account, inbox: inbox, content: 'ابي انطاليا', message_type: :incoming)
+      create(:message, conversation: conversation, account: account, inbox: inbox, content: 'ملاحظة داخلية', message_type: :outgoing, private: true)
+
       service = described_class.new(assistant, { conversation_id: conversation.display_id })
       messages = service.messages
 
@@ -172,6 +175,8 @@ RSpec.describe Captain::Copilot::ChatService do
       expect(viewing_history).not_to be_nil
       expect(viewing_history[:content]).to include(conversation.display_id.to_s)
       expect(viewing_history[:content]).to include(contact.id.to_s)
+      expect(viewing_history[:content]).to include('ابي انطاليا')
+      expect(viewing_history[:content]).to include('ملاحظة داخلية')
     end
   end
 
