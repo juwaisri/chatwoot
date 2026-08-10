@@ -1,87 +1,79 @@
-import ar from './locale/ar';
-import bg from './locale/bg';
-import ca from './locale/ca';
-import cs from './locale/cs';
-import da from './locale/da';
-import de from './locale/de';
-import el from './locale/el';
 import en from './locale/en';
-import es from './locale/es';
-import et from './locale/et';
-import fa from './locale/fa';
-import fi from './locale/fi';
-import fr from './locale/fr';
-import he from './locale/he';
-import hi from './locale/hi';
-import hu from './locale/hu';
-import id from './locale/id';
-import it from './locale/it';
-import ja from './locale/ja';
-import ko from './locale/ko';
-import lv from './locale/lv';
-import ml from './locale/ml';
-import nl from './locale/nl';
-import no from './locale/no';
-import pl from './locale/pl';
-import pt from './locale/pt';
-import pt_BR from './locale/pt_BR';
-import ro from './locale/ro';
-import ru from './locale/ru';
-import sk from './locale/sk';
-import sr from './locale/sr';
-import sv from './locale/sv';
-import ta from './locale/ta';
-import th from './locale/th';
-import tr from './locale/tr';
-import uk from './locale/uk';
-import uz from './locale/uz';
-import vi from './locale/vi';
-import zh_CN from './locale/zh_CN';
-import zh_TW from './locale/zh_TW';
-import is from './locale/is';
-import lt from './locale/lt';
 
-export default {
-  ar,
-  bg,
-  ca,
-  cs,
-  da,
-  de,
-  el,
-  en,
-  es,
-  et,
-  fa,
-  fi,
-  fr,
-  he,
-  hi,
-  hu,
-  id,
-  it,
-  ja,
-  ko,
-  ml,
-  lv,
-  nl,
-  no,
-  pl,
-  pt_BR,
-  pt,
-  ro,
-  ru,
-  sk,
-  sr,
-  sv,
-  ta,
-  th,
-  tr,
-  uk,
-  uz,
-  vi,
-  zh_CN,
-  zh_TW,
-  is,
-  lt,
+const localeLoaders = {
+  ar: () => import('./locale/ar'),
+  bg: () => import('./locale/bg'),
+  ca: () => import('./locale/ca'),
+  cs: () => import('./locale/cs'),
+  da: () => import('./locale/da'),
+  de: () => import('./locale/de'),
+  el: () => import('./locale/el'),
+  en: () => import('./locale/en'),
+  es: () => import('./locale/es'),
+  et: () => import('./locale/et'),
+  fa: () => import('./locale/fa'),
+  fi: () => import('./locale/fi'),
+  fr: () => import('./locale/fr'),
+  he: () => import('./locale/he'),
+  hi: () => import('./locale/hi'),
+  hu: () => import('./locale/hu'),
+  id: () => import('./locale/id'),
+  is: () => import('./locale/is'),
+  it: () => import('./locale/it'),
+  ja: () => import('./locale/ja'),
+  ko: () => import('./locale/ko'),
+  lt: () => import('./locale/lt'),
+  lv: () => import('./locale/lv'),
+  ml: () => import('./locale/ml'),
+  nl: () => import('./locale/nl'),
+  no: () => import('./locale/no'),
+  pl: () => import('./locale/pl'),
+  pt: () => import('./locale/pt'),
+  pt_BR: () => import('./locale/pt_BR'),
+  ro: () => import('./locale/ro'),
+  ru: () => import('./locale/ru'),
+  sk: () => import('./locale/sk'),
+  sr: () => import('./locale/sr'),
+  sv: () => import('./locale/sv'),
+  ta: () => import('./locale/ta'),
+  th: () => import('./locale/th'),
+  tr: () => import('./locale/tr'),
+  uk: () => import('./locale/uk'),
+  uz: () => import('./locale/uz'),
+  vi: () => import('./locale/vi'),
+  zh_CN: () => import('./locale/zh_CN'),
+  zh_TW: () => import('./locale/zh_TW'),
 };
+const supportedLocales = new Set(Object.keys(localeLoaders));
+
+const normalizeLocale = requestedLocale => {
+  const normalized = String(requestedLocale || 'en').replace('-', '_');
+  if (supportedLocales.has(normalized)) return normalized;
+
+  const language = normalized.split('_')[0];
+  return supportedLocales.has(language) ? language : 'en';
+};
+
+const updateComposerLocale = (composer, locale) => {
+  if (typeof composer.locale === 'object' && 'value' in composer.locale) {
+    composer.locale.value = locale;
+    return;
+  }
+
+  composer.locale = locale;
+};
+
+export const setDashboardLocale = async (composer, requestedLocale) => {
+  const locale = normalizeLocale(requestedLocale);
+  if (!composer.availableLocales.includes(locale)) {
+    const localeModule = await localeLoaders[locale]();
+    composer.setLocaleMessage(locale, localeModule.default);
+  }
+
+  updateComposerLocale(composer, locale);
+  return locale;
+};
+
+// English remains the fallback and is the only locale required synchronously.
+// The selected dashboard locale is loaded before mount by each entrypoint.
+export default { en };

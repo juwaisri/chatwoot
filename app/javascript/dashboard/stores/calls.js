@@ -1,13 +1,17 @@
-import TwilioVoiceClient from 'dashboard/api/channel/voice/twilioVoiceClient';
-import { cleanupWhatsappSession } from 'dashboard/composables/useWhatsappCallSession';
 import { VOICE_CALL_PROVIDERS } from 'dashboard/helper/inbox';
 import { TERMINAL_STATUSES } from 'dashboard/helper/voice';
 import { defineStore } from 'pinia';
 
-const teardownByProvider = call => {
+const teardownByProvider = async call => {
   if (call?.provider === VOICE_CALL_PROVIDERS.WHATSAPP) {
+    const { cleanupWhatsappSession } = await import(
+      'dashboard/composables/useWhatsappCallSession'
+    );
     cleanupWhatsappSession();
   } else {
+    const { default: TwilioVoiceClient } = await import(
+      'dashboard/api/channel/voice/twilioVoiceClient'
+    );
     TwilioVoiceClient.endClientCall();
   }
 };

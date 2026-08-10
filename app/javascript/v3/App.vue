@@ -1,5 +1,6 @@
 <script>
 import SnackbarContainer from './components/SnackBar/Container.vue';
+import { setDashboardLocale } from 'dashboard/i18n';
 
 export default {
   components: { SnackbarContainer },
@@ -34,10 +35,8 @@ export default {
         }
       };
     },
-    setLocale(locale) {
-      if (locale) {
-        this.$root.$i18n.locale = locale;
-      }
+    async setLocale(locale) {
+      await setDashboardLocale(this.$root.$i18n, locale);
     },
   },
 };
