@@ -1,5 +1,33 @@
 [
   {
+    "id": "qwen3.7-plus",
+    "name": "Qwen 3.7 Plus",
+    "provider": "openai",
+    "family": "qwen",
+    "created_at": null,
+    "context_window": 131072,
+    "max_output_tokens": 8192,
+    "knowledge_cutoff": null,
+    "modalities": {
+      "input": [
+        "text"
+      ],
+      "output": [
+        "text"
+      ]
+    },
+    "capabilities": [
+      "function_calling",
+      "structured_output"
+    ],
+    "pricing": {},
+    "metadata": {
+      "object": "model",
+      "owned_by": "alibaba-cloud",
+      "temperature": true
+    }
+  },
+  {
     "id": "claude-3-5-haiku-20241022",
     "name": "Claude Haiku 3.5",
     "provider": "anthropic",
