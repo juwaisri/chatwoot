@@ -5,6 +5,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import wootConstants from 'dashboard/constants/globals';
+import { dynamicTime } from 'shared/helpers/timeHelper';
 
 import Banner from 'dashboard/components/ui/Banner.vue';
 
@@ -56,24 +57,35 @@ const showSelfAssignBanner = computed(() => {
   );
 });
 
-const isPendingConversation = computed(
+const showBotHandoffBanner = computed(
   () => currentChat.value?.status === wootConstants.STATUS_TYPE.PENDING
 );
 
-const isAgentBotOwned = computed(
-  () => currentChat.value?.meta?.assignee_type === 'AgentBot'
+const ownerName = computed(
+  () =>
+    assignedAgent.value?.available_name ||
+    assignedAgent.value?.name ||
+    t('CONVERSATION.UNASSIGNED')
 );
 
-const showBotHandoffBanner = computed(() => {
-  return isPendingConversation.value && isAgentBotOwned.value;
-});
-
-const botAssigneeName = computed(() => {
-  if (isAgentBotOwned.value && assignedAgent.value?.name) {
-    return assignedAgent.value.name;
+const botHandoffBannerMessage = computed(() => {
+  const waitingSince = currentChat.value?.waiting_since;
+  if (waitingSince) {
+    return t('CONVERSATION.BOT_HANDOFF_MESSAGE_WITH_WAIT', {
+      owner: ownerName.value,
+      time: dynamicTime(waitingSince),
+    });
   }
 
-  return t('CONVERSATION.BOT_HANDOFF_FALLBACK_ASSIGNEE');
+  return t('CONVERSATION.BOT_HANDOFF_MESSAGE_WITH_OWNER', {
+    owner: ownerName.value,
+  });
+});
+
+const botHandoffActionLabel = computed(() => {
+  return assignedAgent.value?.id === currentUser.value?.id
+    ? t('CONVERSATION.BOT_HANDOFF_REOPEN_ACTION')
+    : t('CONVERSATION.BOT_HANDOFF_ACTION');
 });
 
 const selfAssignConversation = async () => {
@@ -97,18 +109,15 @@ const onClickSelfAssign = async () => {
 const reopenConversation = async () => {
   await store.dispatch('toggleStatus', {
     conversationId: currentChat.value?.id,
-    status: 'open',
+    status: wootConstants.STATUS_TYPE.OPEN,
   });
 };
 
 const onClickBotHandoff = async () => {
   try {
-    const shouldAssignToCurrentUser =
-      isAgentBotOwned.value || needsAssignmentToCurrentUser.value;
-
     await reopenConversation();
 
-    if (shouldAssignToCurrentUser) {
+    if (needsAssignmentToCurrentUser.value) {
       await selfAssignConversation();
     }
 
@@ -135,13 +144,9 @@ const onClickBotHandoff = async () => {
     action-button-variant="ghost"
     color-scheme="secondary"
     class="mx-2 mb-2 rounded-lg !py-2"
-    :banner-message="
-      $t('CONVERSATION.BOT_HANDOFF_MESSAGE', {
-        assigneeName: botAssigneeName,
-      })
-    "
+    :banner-message="botHandoffBannerMessage"
     has-action-button
-    :action-button-label="$t('CONVERSATION.BOT_HANDOFF_ACTION')"
+    :action-button-label="botHandoffActionLabel"
     @primary-action="onClickBotHandoff"
   />
 </template>

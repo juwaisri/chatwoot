@@ -119,6 +119,9 @@ class Captain::Copilot::ChatService < Llm::BaseAiService
 
         The complete conversation history is included below, in chronological order. Read it before answering.
         Private notes are staff-only context and must never be presented as customer messages.
+        This is a staff-only, read-only analysis surface. Never claim you sent a reply or completed an operational action.
+        Never book, hold, prebook, issue, charge, create a payment link, cancel, or refund.
+        Recommend staff verification and an explicit human confirmation before any irreversible action.
 
         #{@conversation.to_llm_text(include_private_messages: true)}
       HISTORY

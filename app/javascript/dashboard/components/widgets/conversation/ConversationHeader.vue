@@ -16,6 +16,7 @@ import { useInbox } from 'dashboard/composables/useInbox';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
+import { dynamicTime } from 'shared/helpers/timeHelper';
 
 const props = defineProps({
   chat: {
@@ -97,6 +98,21 @@ const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !currentContact.value?.blocked
 );
 
+const assignedAgentName = computed(
+  () =>
+    props.chat?.meta?.assignee?.available_name ||
+    props.chat?.meta?.assignee?.name ||
+    t('CONVERSATION.UNASSIGNED')
+);
+
+const waitingSinceLabel = computed(() => {
+  if (!props.chat?.waiting_since) return '';
+
+  return t('CONVERSATION.HEADER.CUSTOMER_WAITING', {
+    time: dynamicTime(props.chat.waiting_since),
+  });
+});
+
 const copyConversationId = async () => {
   try {
     await copyTextToClipboard(String(props.chat.id));
@@ -153,9 +169,24 @@ const copyConversationId = async () => {
           >
             {{ `#${chat.id}` }}
           </button>
-          <span v-if="hasMultipleInboxes">•</span>
+          <i v-if="hasMultipleInboxes" class="i-lucide-dot size-3" />
           <InboxName v-if="hasMultipleInboxes" :inbox="inbox" class="!mx-0" />
-          <span v-if="isSnoozed">•</span>
+          <i class="i-lucide-dot size-3" />
+          <span class="truncate">
+            {{
+              $t('CONVERSATION.HEADER.ASSIGNED_TO', {
+                agent: assignedAgentName,
+              })
+            }}
+          </span>
+          <i v-if="waitingSinceLabel" class="i-lucide-dot size-3" />
+          <span
+            v-if="waitingSinceLabel"
+            class="truncate font-medium text-n-amber-10"
+          >
+            {{ waitingSinceLabel }}
+          </span>
+          <i v-if="isSnoozed" class="i-lucide-dot size-3" />
           <span v-if="isSnoozed" class="font-medium text-n-amber-10">
             {{ snoozedDisplayText }}
           </span>

@@ -178,6 +178,19 @@ RSpec.describe Captain::Copilot::ChatService do
       expect(viewing_history[:content]).to include(contact.id.to_s)
       expect(viewing_history[:content]).to include('ابي انطاليا')
       expect(viewing_history[:content]).to include('ملاحظة داخلية')
+      expect(viewing_history[:content]).to include('staff-only, read-only analysis surface')
+      expect(viewing_history[:content]).to include('Never book, hold, prebook, issue, charge')
+    end
+
+    it 'requires structured staff guidance without customer-send authority' do
+      service = described_class.new(assistant, { conversation_id: conversation.display_id })
+      prompt = service.messages.first[:content]
+
+      expect(prompt).to include('conversation_summary')
+      expect(prompt).to include('missing_information')
+      expect(prompt).to include('next_safe_action')
+      expect(prompt).to include('safety_warnings')
+      expect(prompt).to include('Never send a customer message')
     end
 
     it 'omits current viewing history when the user cannot access the conversation' do
