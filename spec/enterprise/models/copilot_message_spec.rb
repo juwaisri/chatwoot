@@ -9,6 +9,35 @@ RSpec.describe CopilotMessage, type: :model do
   describe 'validations' do
     it { is_expected.to validate_presence_of(:message_type) }
     it { is_expected.to validate_presence_of(:message) }
+
+    it 'accepts structured staff context attributes' do
+      message = build(
+        :captain_copilot_message,
+        copilot_thread: copilot_thread,
+        message: {
+          'content' => 'Review the request.',
+          'conversation_summary' => 'Customer wants to change a flight.',
+          'detected_intent' => 'flight change',
+          'sentiment' => 'urgent',
+          'missing_information' => ['Booking reference'],
+          'next_safe_action' => 'Verify the booking owner.',
+          'safety_warnings' => ['Do not change the booking without confirmation.']
+        }
+      )
+
+      expect(message).to be_valid
+    end
+
+    it 'rejects attributes that are not part of the Copilot response contract' do
+      message = build(
+        :captain_copilot_message,
+        copilot_thread: copilot_thread,
+        message: { 'content' => 'Review the request.', 'send_to_customer' => true }
+      )
+
+      expect(message).not_to be_valid
+      expect(message.errors[:message]).to include('contains invalid attributes: send_to_customer')
+    end
   end
 
   describe 'callbacks' do

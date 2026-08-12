@@ -5,6 +5,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import wootConstants from 'dashboard/constants/globals';
+import { dynamicTime } from 'shared/helpers/timeHelper';
 
 import Banner from 'dashboard/components/ui/Banner.vue';
 
@@ -57,10 +58,29 @@ const showSelfAssignBanner = computed(() => {
 });
 
 const showBotHandoffBanner = computed(
-  () =>
-    isUserTyping.value &&
-    currentChat.value?.status === wootConstants.STATUS_TYPE.PENDING
+  () => currentChat.value?.status === wootConstants.STATUS_TYPE.PENDING
 );
+
+const ownerName = computed(
+  () =>
+    assignedAgent.value?.available_name ||
+    assignedAgent.value?.name ||
+    t('CONVERSATION.UNASSIGNED')
+);
+
+const botHandoffBannerMessage = computed(() => {
+  const waitingSince = currentChat.value?.waiting_since;
+  if (waitingSince) {
+    return t('CONVERSATION.BOT_HANDOFF_MESSAGE_WITH_WAIT', {
+      owner: ownerName.value,
+      time: dynamicTime(waitingSince),
+    });
+  }
+
+  return t('CONVERSATION.BOT_HANDOFF_MESSAGE_WITH_OWNER', {
+    owner: ownerName.value,
+  });
+});
 
 const botHandoffActionLabel = computed(() => {
   return assignedAgent.value?.id === currentUser.value?.id
@@ -124,7 +144,7 @@ const onClickBotHandoff = async () => {
     action-button-variant="ghost"
     color-scheme="secondary"
     class="mx-2 mb-2 rounded-lg !py-2"
-    :banner-message="$t('CONVERSATION.BOT_HANDOFF_MESSAGE')"
+    :banner-message="botHandoffBannerMessage"
     has-action-button
     :action-button-label="botHandoffActionLabel"
     @primary-action="onClickBotHandoff"

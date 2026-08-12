@@ -60,7 +60,10 @@ class CopilotMessage < ApplicationRecord
   def validate_message_attributes
     return if message.blank?
 
-    allowed_keys = %w[content reasoning function_name reply_suggestion]
+    allowed_keys = %w[
+      content reasoning function_name reply_suggestion conversation_summary detected_intent sentiment
+      missing_information next_safe_action safety_warnings
+    ]
     invalid_keys = message.keys - allowed_keys
 
     errors.add(:message, "contains invalid attributes: #{invalid_keys.join(', ')}") if invalid_keys.any?
