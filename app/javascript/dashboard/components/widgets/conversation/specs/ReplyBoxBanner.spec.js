@@ -107,6 +107,7 @@ describe('ReplyBoxBanner', () => {
     expect(mocks.dispatch).toHaveBeenCalledWith('setCurrentChatAssignee', {
       conversationId: 42,
       assignee: expect.objectContaining({ id: 9, name: 'Current agent' }),
+      assigneeType: 'User',
     });
     expect(mocks.dispatch).toHaveBeenCalledWith('assignAgent', {
       conversationId: 42,
