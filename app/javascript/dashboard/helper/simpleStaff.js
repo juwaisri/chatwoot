@@ -4,6 +4,8 @@ const SIMPLE_CONVERSATION_ITEMS = new Set([
   'Unattended',
 ]);
 
+const SIMPLE_CONTACT_PANEL_ITEMS = new Set(['conversation_actions', 'macros']);
+
 export const isSimpleStaffRole = role =>
   role === 'agent' || role === 'custom_role';
 
@@ -26,3 +28,6 @@ export const buildSimpleStaffMenu = menuItems => {
     },
   ].filter(Boolean);
 };
+
+export const buildSimpleContactPanel = sidebarItems =>
+  sidebarItems.filter(item => SIMPLE_CONTACT_PANEL_ITEMS.has(item.name));

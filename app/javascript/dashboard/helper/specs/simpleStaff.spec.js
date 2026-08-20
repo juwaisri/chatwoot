@@ -1,4 +1,5 @@
 import {
+  buildSimpleContactPanel,
   buildSimpleStaffMenu,
   isSimpleStaffRole,
 } from 'dashboard/helper/simpleStaff';
@@ -40,5 +41,23 @@ describe('Mogadra simple staff navigation', () => {
       'Unattended',
     ]);
     expect(menu[1].children.map(item => item.name)).toEqual(['All Contacts']);
+  });
+
+  it('keeps only conversation actions and macros in the contact panel', () => {
+    const items = buildSimpleContactPanel([
+      { name: 'conversation_actions' },
+      { name: 'conversation_participants' },
+      { name: 'conversation_info' },
+      { name: 'contact_attributes' },
+      { name: 'previous_conversation' },
+      { name: 'macros' },
+      { name: 'contact_notes' },
+      { name: 'shared_files' },
+    ]);
+
+    expect(items.map(item => item.name)).toEqual([
+      'conversation_actions',
+      'macros',
+    ]);
   });
 });

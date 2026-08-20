@@ -8,6 +8,10 @@ import {
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import {
+  buildSimpleContactPanel,
+  isSimpleStaffRole,
+} from 'dashboard/helper/simpleStaff';
 
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ContactConversations from './ContactConversations.vue';
@@ -45,6 +49,13 @@ const {
 
 const dragging = ref(false);
 const conversationSidebarItems = ref([]);
+const currentRole = useMapGetter('getCurrentRole');
+const isSimpleStaffMode = computed(() => isSimpleStaffRole(currentRole.value));
+const visibleConversationSidebarItems = computed(() =>
+  isSimpleStaffMode.value
+    ? buildSimpleContactPanel(conversationSidebarItems.value)
+    : conversationSidebarItems.value
+);
 
 const shopifyIntegration = useFunctionGetter(
   'integrations/getIntegration',
@@ -137,10 +148,15 @@ onMounted(() => {
       :title="$t('CONVERSATION.SIDEBAR.CONTACT')"
       @close="closeContactPanel"
     />
-    <ContactInfo :contact="contact" :channel-type="channelType" />
+    <ContactInfo
+      v-if="!isSimpleStaffMode"
+      :contact="contact"
+      :channel-type="channelType"
+    />
     <div class="px-2 pb-8 list-group">
       <Draggable
-        :list="conversationSidebarItems"
+        :list="visibleConversationSidebarItems"
+        :disabled="isSimpleStaffMode"
         animation="200"
         ghost-class="ghost"
         handle=".drag-handle"
