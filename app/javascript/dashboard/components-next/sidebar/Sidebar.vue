@@ -28,6 +28,10 @@ import {
   resolveSidebarSort,
   sortSidebarItems,
 } from 'dashboard/helper/sidebarSort';
+import {
+  buildSimpleStaffMenu,
+  isSimpleStaffRole,
+} from 'dashboard/helper/simpleStaff';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -65,6 +69,7 @@ const isMobile = computed(() => windowWidth.value < 768);
 
 const accountId = useMapGetter('getCurrentAccountId');
 const currentUserId = useMapGetter('getCurrentUserID');
+const currentRole = useMapGetter('getCurrentRole');
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
@@ -359,7 +364,7 @@ const newReportRoutes = () => [
 
 const reportRoutes = computed(() => newReportRoutes());
 
-const menuItems = computed(() => {
+const completeMenuItems = computed(() => {
   return [
     {
       name: 'Inbox',
@@ -941,6 +946,12 @@ const menuItems = computed(() => {
     },
   ];
 });
+
+const menuItems = computed(() =>
+  isSimpleStaffRole(currentRole.value)
+    ? buildSimpleStaffMenu(completeMenuItems.value)
+    : completeMenuItems.value
+);
 </script>
 
 <template>
