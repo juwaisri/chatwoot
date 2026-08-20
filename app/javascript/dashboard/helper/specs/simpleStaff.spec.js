@@ -1,6 +1,7 @@
 import {
   buildSimpleContactPanel,
   buildSimpleStaffMenu,
+  buildVisibleDashboardApps,
   isSimpleStaffRole,
 } from 'dashboard/helper/simpleStaff';
 
@@ -59,5 +60,14 @@ describe('Mogadra simple staff navigation', () => {
       'conversation_actions',
       'macros',
     ]);
+  });
+
+  it('hides custom dashboard tabs from agents only', () => {
+    const dashboardApps = [{ id: 1, title: 'Mogadra' }];
+
+    expect(buildVisibleDashboardApps('agent', dashboardApps)).toEqual([]);
+    expect(buildVisibleDashboardApps('administrator', dashboardApps)).toEqual(
+      dashboardApps
+    );
   });
 });
