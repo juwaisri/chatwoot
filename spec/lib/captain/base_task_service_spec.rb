@@ -60,6 +60,24 @@ RSpec.describe Captain::BaseTaskService do
     end
   end
 
+  describe '#api_base' do
+    before do
+      InstallationConfig.where(name: 'CAPTAIN_OPEN_AI_ENDPOINT').destroy_all
+    end
+
+    it 'adds the OpenAI API version to an unversioned endpoint' do
+      create(:installation_config, name: 'CAPTAIN_OPEN_AI_ENDPOINT', value: 'https://llm.example.com/compatible-mode')
+
+      expect(service.send(:api_base)).to eq('https://llm.example.com/compatible-mode/v1')
+    end
+
+    it 'does not duplicate the API version on an already versioned endpoint' do
+      create(:installation_config, name: 'CAPTAIN_OPEN_AI_ENDPOINT', value: 'https://llm.example.com/compatible-mode/v1')
+
+      expect(service.send(:api_base)).to eq('https://llm.example.com/compatible-mode/v1')
+    end
+  end
+
   describe '#conversation_messages' do
     let(:message1) { create(:message, conversation: conversation, message_type: :incoming, content: 'Hello', created_at: 1.hour.ago) }
     let(:message2) { create(:message, conversation: conversation, message_type: :outgoing, content: 'Hi there', created_at: 30.minutes.ago) }
@@ -175,6 +193,23 @@ RSpec.describe Captain::BaseTaskService do
       expect(service).to receive(:instrument_llm_call).with(
         hash_including(model: 'gpt-4.1', feature_name: 'test_event')
       ).and_call_original
+
+      service.send(:make_api_call, feature: 'editor', messages: messages)
+    end
+
+    it 'uses the installed model when the feature has no account override' do
+      create(:installation_config, name: 'CAPTAIN_OPEN_AI_MODEL', value: 'qwen3.7-plus')
+
+      expect(mock_context).to receive(:chat).with(model: 'qwen3.7-plus').and_return(mock_chat)
+
+      service.send(:make_api_call, feature: 'editor', messages: messages)
+    end
+
+    it 'keeps the feature default when account hook credentials are used' do
+      create(:installation_config, name: 'CAPTAIN_OPEN_AI_MODEL', value: 'qwen3.7-plus')
+      allow(service).to receive(:llm_credential).and_return({ api_key: 'hook-key', source: :hook })
+
+      expect(mock_context).to receive(:chat).with(model: 'gpt-4.1-mini').and_return(mock_chat)
 
       service.send(:make_api_call, feature: 'editor', messages: messages)
     end

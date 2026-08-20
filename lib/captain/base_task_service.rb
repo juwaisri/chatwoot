@@ -34,7 +34,7 @@ class Captain::BaseTaskService
   def api_base
     endpoint = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT')&.value.presence || 'https://api.openai.com/'
     endpoint = endpoint.chomp('/')
-    "#{endpoint}/v1"
+    endpoint.end_with?('/v1') ? endpoint : "#{endpoint}/v1"
   end
 
   def make_api_call(messages:, model: nil, feature: nil, schema: nil, tools: [])
@@ -60,9 +60,11 @@ class Captain::BaseTaskService
     return model if feature.blank?
 
     route = Llm::FeatureRouter.resolve(feature: feature, account: account)
-    return model if model.present? && route[:source] == :default
+    return route[:model] unless route[:source] == :default
+    return route[:model] if llm_credential&.dig(:source) == :hook
 
-    route[:model]
+    installation_model = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_MODEL').try(:value).presence
+    model.presence || installation_model || route[:model]
   end
 
   def execute_ruby_llm_request(model:, messages:, schema: nil, tools: [])
