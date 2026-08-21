@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2026_08_14_000000) do
+ActiveRecord::Schema[7.1].define(version: 2026_08_21_223000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -1266,6 +1266,29 @@ ActiveRecord::Schema[7.1].define(version: 2026_08_14_000000) do
     t.index ["source_id"], name: "index_messages_on_source_id"
   end
 
+  create_table "mogadra_oidc_identities", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "issuer", null: false
+    t.string "subject", null: false
+    t.string "email", null: false
+    t.datetime "last_authenticated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issuer", "subject"], name: "index_mogadra_oidc_identities_on_issuer_subject", unique: true
+    t.index ["user_id"], name: "index_mogadra_oidc_identities_on_user_id", unique: true
+  end
+
+  create_table "mogadra_oidc_sessions", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "issuer", null: false
+    t.string "sid", null: false
+    t.datetime "last_authenticated_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["issuer", "sid"], name: "index_mogadra_oidc_sessions_on_issuer_sid", unique: true
+    t.index ["user_id"], name: "index_mogadra_oidc_sessions_on_user_id"
+  end
+
   create_table "notes", force: :cascade do |t|
     t.text "content", null: false
     t.bigint "account_id", null: false
@@ -1596,6 +1619,8 @@ ActiveRecord::Schema[7.1].define(version: 2026_08_14_000000) do
   add_foreign_key "campaign_recipients", "contacts", on_delete: :cascade
   add_foreign_key "campaign_recipients", "inboxes", on_delete: :cascade
   add_foreign_key "inboxes", "portals"
+  add_foreign_key "mogadra_oidc_identities", "users", on_delete: :cascade
+  add_foreign_key "mogadra_oidc_sessions", "users", on_delete: :cascade
   add_foreign_key "user_sessions", "users"
   create_trigger("accounts_after_insert_row_tr", :generated => true, :compatibility => 1).
       on("accounts").

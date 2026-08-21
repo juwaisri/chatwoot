@@ -97,7 +97,10 @@ class DashboardController < ActionController::Base
   end
 
   def allowed_login_methods
-    methods = ['email']
+    oidc_configuration = MogadraOidc::Configuration.new
+    methods = []
+    methods << 'email' if oidc_configuration.show_local_login? || !oidc_configuration.ready?
+    methods << 'mogadra_oidc' if oidc_configuration.ready?
     methods << 'google_oauth' if GlobalConfigService.load('ENABLE_GOOGLE_OAUTH_LOGIN', 'true').to_s != 'false'
     methods << 'saml' if ChatwootHub.pricing_plan != 'community' && GlobalConfigService.load('ENABLE_SAML_SSO_LOGIN', 'true').to_s != 'false'
     methods

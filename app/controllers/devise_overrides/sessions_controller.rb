@@ -1,4 +1,4 @@
-class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController
+class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController # rubocop:disable Metrics/ClassLength
   MAX_SESSIONS = ENV.fetch('MAX_USER_SESSIONS', 25).to_i
 
   # Prevent session parameter from being passed
@@ -10,7 +10,16 @@ class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController
     redirect_to login_page_url(error: 'access-denied')
   end
 
-  def create
+  def create # rubocop:disable Metrics/CyclomaticComplexity
+    if MogadraOidc::PasswordPolicy.blocked?(email: params[:email], sso_authenticated: @resource.present?)
+      render json: {
+        success: false,
+        message: 'This account uses Mogadra Identity. Sign in with Mogadra SSO.',
+        errors: ['This account uses Mogadra Identity. Sign in with Mogadra SSO.']
+      }, status: :unauthorized
+      return
+    end
+
     return handle_mfa_verification if mfa_verification_request?
     return handle_sso_authentication if sso_authentication_request?
 

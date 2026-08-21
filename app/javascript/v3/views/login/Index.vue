@@ -26,6 +26,9 @@ const ERROR_MESSAGES = {
   'business-account-only': 'LOGIN.OAUTH.BUSINESS_ACCOUNTS_ONLY',
   'saml-authentication-failed': 'LOGIN.SAML.API.ERROR_MESSAGE',
   'saml-not-enabled': 'LOGIN.SAML.API.ERROR_MESSAGE',
+  'mogadra-sso-disabled': 'LOGIN.API.UNAUTH',
+  'mogadra-sso-unavailable': 'LOGIN.API.UNAUTH',
+  'mogadra-sso-failed': 'LOGIN.API.UNAUTH',
 };
 
 const IMPERSONATION_URL_SEARCH_KEY = 'impersonation';
@@ -99,6 +102,12 @@ export default {
         this.allowedLoginMethods.includes('google_oauth') &&
         Boolean(window.chatwootConfig.googleOAuthClientId)
       );
+    },
+    showMogadraOidc() {
+      return this.allowedLoginMethods.includes('mogadra_oidc');
+    },
+    showEmailLogin() {
+      return this.allowedLoginMethods.includes('email');
     },
     showSignupLink() {
       return window.chatwootConfig.signupEnabled === 'true';
@@ -339,12 +348,22 @@ export default {
       v-else
       class="bg-white shadow sm:mx-auto mt-11 sm:w-full sm:max-w-lg dark:bg-n-solid-2 p-11 sm:shadow-lg sm:rounded-lg"
       :class="{
-        'mb-8 mt-15': !showGoogleOAuth,
+        'mb-8 mt-15': !showGoogleOAuth && !showMogadraOidc,
         'animate-wiggle': loginApi.hasErrored,
       }"
     >
       <div v-if="!email">
         <div class="flex flex-col gap-4">
+          <a
+            v-if="showMogadraOidc"
+            href="/auth/mogadra_oidc"
+            class="inline-flex justify-center w-full px-4 py-3 items-center bg-n-brand text-white rounded-md shadow-sm focus:outline-offset-0 hover:opacity-90"
+          >
+            <Icon icon="i-lucide-key-round" class="size-5" />
+            <span class="ml-2 text-base font-medium">
+              {{ $t('LOGIN.MOGADRA_OIDC.LABEL') }}
+            </span>
+          </a>
           <GoogleOAuthButton v-if="showGoogleOAuth" />
           <div v-if="showSamlLogin" class="text-center">
             <router-link
@@ -361,12 +380,16 @@ export default {
             </router-link>
           </div>
           <SimpleDivider
-            v-if="showGoogleOAuth || showSamlLogin"
+            v-if="showMogadraOidc || showGoogleOAuth || showSamlLogin"
             :label="$t('COMMON.OR')"
             class="uppercase"
           />
         </div>
-        <form class="space-y-5" @submit.prevent="submitFormLogin">
+        <form
+          v-if="showEmailLogin"
+          class="space-y-5"
+          @submit.prevent="submitFormLogin"
+        >
           <FormInput
             v-model="credentials.email"
             name="email_address"

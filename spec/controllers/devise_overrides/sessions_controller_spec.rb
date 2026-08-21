@@ -151,6 +151,42 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
         expect(response).to have_http_status(:unauthorized)
       end
     end
+
+    context 'when Mogadra OIDC local-password enforcement is enabled' do
+      let(:oidc_configuration) do
+        instance_double(MogadraOidc::Configuration, ready?: true, enforce_local_login?: true)
+      end
+
+      before do
+        allow(MogadraOidc::Configuration).to receive(:new).and_return(oidc_configuration)
+        MogadraOidcIdentity.create!(
+          user: user,
+          issuer: 'https://identity.mogadratravel.com/realms/mogadra',
+          subject: 'employee-subject',
+          email: user.email
+        )
+      end
+
+      it 'blocks the old local password' do
+        post :create, params: { email: user.email, password: 'Test@123456' }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body['message']).to include('Mogadra Identity')
+      end
+
+      it 'does not let an invalid SSO parameter bypass local-password enforcement' do
+        post :create, params: { email: user.email, password: 'Test@123456', sso_auth_token: 'invalid' }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(response.parsed_body['message']).to include('Mogadra Identity')
+      end
+
+      it 'accepts a server-generated one-time SSO handoff token' do
+        post :create, params: { email: user.email, sso_auth_token: user.generate_sso_auth_token }
+
+        expect(response).to have_http_status(:success)
+      end
+    end
   end
 
   describe 'GET #new' do

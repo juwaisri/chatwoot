@@ -5,6 +5,10 @@ class DeviseOverrides::PasswordsController < Devise::PasswordsController
   skip_before_action :authenticate_user!, raise: false
 
   def create
+    if MogadraOidc::PasswordPolicy.blocked?(email: params[:email])
+      return build_response('Password recovery is managed through Mogadra Identity.', 200)
+    end
+
     @user = User.from_email(params[:email])
     @user&.send_reset_password_instructions
     build_response(I18n.t('messages.reset_password'), 200)
@@ -15,6 +19,10 @@ class DeviseOverrides::PasswordsController < Devise::PasswordsController
     original_token = params[:reset_password_token]
     reset_password_token = Devise.token_generator.digest(self, :reset_password_token, original_token)
     @recoverable = User.find_by(reset_password_token: reset_password_token)
+    if @recoverable && MogadraOidc::PasswordPolicy.blocked?(email: @recoverable.email)
+      return build_response('Password recovery is managed through Mogadra Identity.', 422)
+    end
+
     if @recoverable && reset_password_and_confirmation(@recoverable)
       send_auth_headers(@recoverable)
       render partial: 'devise/auth', formats: [:json], locals: { resource: @recoverable }

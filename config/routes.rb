@@ -1,4 +1,9 @@
 Rails.application.routes.draw do
+  get '/auth/mogadra_oidc', to: 'mogadra_oidc#start'
+  get '/auth/mogadra_oidc/callback', to: 'mogadra_oidc#callback'
+  get '/auth/mogadra_oidc/logout', to: 'mogadra_oidc#logout'
+  post '/auth/mogadra_oidc/backchannel_logout', to: 'mogadra_oidc#backchannel_logout'
+
   # AUTH STARTS
   mount_devise_token_auth_for 'User', at: 'auth', controllers: {
     confirmations: 'devise_overrides/confirmations',
