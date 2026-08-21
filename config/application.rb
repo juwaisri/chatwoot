@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative 'boot'
+require_relative '../lib/pwa_metadata_cache_control'
 
 require 'rails/all'
 
@@ -47,6 +48,8 @@ module Chatwoot
     # rubocop:enable Rails/FilePath
     # Add enterprise views to the view paths
     config.paths['app/views'].unshift('enterprise/app/views')
+
+    config.middleware.insert_before ActionDispatch::Static, PwaMetadataCacheControl
 
     # Load enterprise initializers alongside standard initializers
     enterprise_initializers = Rails.root.join('enterprise/config/initializers')
