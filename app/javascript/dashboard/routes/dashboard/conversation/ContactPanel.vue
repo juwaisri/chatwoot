@@ -1,10 +1,12 @@
 <script setup>
 import { computed, watch, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   useMapGetter,
   useFunctionGetter,
   useStore,
 } from 'dashboard/composables/store';
+import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -50,6 +52,7 @@ const {
 const dragging = ref(false);
 const conversationSidebarItems = ref([]);
 const currentRole = useMapGetter('getCurrentRole');
+const { t } = useI18n();
 const isSimpleStaffMode = computed(() => isSimpleStaffRole(currentRole.value));
 const visibleConversationSidebarItems = computed(() =>
   isSimpleStaffMode.value
@@ -113,6 +116,18 @@ const getContactDetails = () => {
   }
 };
 
+const copyCustomerPhone = async () => {
+  const phoneNumber = contact.value?.phone_number;
+  if (!phoneNumber) return;
+
+  try {
+    await navigator.clipboard.writeText(phoneNumber);
+    useAlert(t('CONTACT_PANEL.COPY_SUCCESSFUL'));
+  } catch {
+    useAlert(t('CONTACT_PANEL.NOT_AVAILABLE'));
+  }
+};
+
 watch(contactId, (newContactId, prevContactId) => {
   if (newContactId && newContactId !== prevContactId) {
     getContactDetails();
@@ -153,6 +168,26 @@ onMounted(() => {
       :contact="contact"
       :channel-type="channelType"
     />
+    <div
+      v-else-if="contact.phone_number"
+      class="flex items-center justify-between gap-3 px-4 py-3 border-b border-n-weak"
+    >
+      <div class="min-w-0">
+        <p class="m-0 text-xs font-medium text-n-slate-11">
+          {{ $t('CONTACT_PANEL.PHONE_NUMBER') }}
+        </p>
+        <p class="m-0 mt-0.5 text-base font-semibold text-n-slate-12" dir="ltr">
+          {{ contact.phone_number }}
+        </p>
+      </div>
+      <button
+        type="button"
+        class="flex-shrink-0 px-3 py-1.5 text-sm font-medium rounded-md bg-n-slate-3 text-n-slate-12 hover:bg-n-slate-4"
+        @click="copyCustomerPhone"
+      >
+        {{ $t('CONVERSATION.CONTEXT_MENU.COPY') }}
+      </button>
+    </div>
     <div class="px-2 pb-8 list-group">
       <Draggable
         :list="visibleConversationSidebarItems"
