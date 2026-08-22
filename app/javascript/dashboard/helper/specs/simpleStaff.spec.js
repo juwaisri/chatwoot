@@ -36,7 +36,10 @@ describe('Mogadra simple staff navigation', () => {
     ]);
 
     expect(menu.map(item => item.name)).toEqual(['Conversation']);
-    expect(menu[0].children.map(item => item.name)).toEqual(['All']);
+    expect(menu[0].children.map(item => item.name)).toEqual([
+      'All',
+      'Mentions',
+    ]);
   });
 
   it('keeps only conversation actions and macros in the contact panel', () => {

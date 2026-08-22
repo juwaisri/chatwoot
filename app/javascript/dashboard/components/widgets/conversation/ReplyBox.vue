@@ -56,6 +56,7 @@ import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { isFileTypeAllowedForChannel } from 'shared/helpers/FileHelper';
+import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
 
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
@@ -158,12 +159,16 @@ export default {
       isMetaMessageSendingDisabled: 'globalConfig/isMetaMessageSendingDisabled',
       accountId: 'getCurrentAccountId',
       isFeatureEnabledonAccount: 'accounts/isFeatureEnabledonAccount',
+      currentRole: 'getCurrentRole',
     }),
     isMacrosEnabled() {
       return this.isFeatureEnabledonAccount(
         this.accountId,
         FEATURE_FLAGS.MACROS
       );
+    },
+    isSimpleStaffMode() {
+      return isSimpleStaffRole(this.currentRole);
     },
     currentContact() {
       const senderId = this.currentChat?.meta?.sender?.id;
@@ -784,15 +789,16 @@ export default {
       };
     },
     isAValidEvent(selectedKey) {
-      return (
-        !this.showUserMentions &&
+      return !this.showUserMentions &&
         !this.showMentions &&
         !this.showCannedMenu &&
         !this.showVariablesMenu &&
         !this.showMacrosMenu &&
         this.isFocused &&
-        this.isEditorHotKeyEnabled(selectedKey)
-      );
+        selectedKey === 'enter' &&
+        this.isSimpleStaffMode
+        ? true
+        : this.isEditorHotKeyEnabled(selectedKey);
     },
     onPaste(e) {
       // Don't handle paste if compose new conversation modal is open

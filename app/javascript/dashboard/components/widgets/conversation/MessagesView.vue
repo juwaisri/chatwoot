@@ -39,6 +39,7 @@ import wootConstants, {
 } from 'dashboard/constants/globals';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
 
 export default {
   components: {
@@ -98,6 +99,7 @@ export default {
       listLoadingStatus: 'getAllMessagesLoaded',
       currentAccountId: 'getCurrentAccountId',
       isMetaMessageSendingDisabled: 'globalConfig/isMetaMessageSendingDisabled',
+      currentRole: 'getCurrentRole',
     }),
     isOpen() {
       return this.currentChat?.status === wootConstants.STATUS_TYPE.OPEN;
@@ -137,10 +139,19 @@ export default {
     },
     getMessages() {
       const messages = this.currentChat.messages || [];
-      if (this.isAWhatsAppChannel) {
-        return filterDuplicateSourceMessages(messages);
-      }
-      return messages;
+      const channelMessages = this.isAWhatsAppChannel
+        ? filterDuplicateSourceMessages(messages)
+        : messages;
+
+      if (!isSimpleStaffRole(this.currentRole)) return channelMessages;
+
+      return channelMessages.filter(message => {
+        const senderType = message.sender?.type || message.sender_type;
+        return !(
+          message.message_type === 1 &&
+          ['agent_bot', 'captain_assistant'].includes(senderType)
+        );
+      });
     },
     referralData() {
       return this.currentChat?.additional_attributes?.referral || null;

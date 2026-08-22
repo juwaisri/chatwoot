@@ -185,6 +185,13 @@ watch(
         :class="hasUnread ? 'font-semibold' : 'font-medium'"
       >
         {{ currentContact.name }}
+        <span
+          v-if="currentContact.phone_number"
+          class="font-normal text-n-slate-10"
+          dir="ltr"
+        >
+          {{ currentContact.phone_number }}
+        </span>
       </h4>
       <VoiceCallStatus
         v-if="voiceCallData.status"

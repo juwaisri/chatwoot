@@ -1,4 +1,4 @@
-const SIMPLE_CONVERSATION_ITEMS = new Set(['All']);
+const SIMPLE_CONVERSATION_ITEMS = new Set(['All', 'Mentions']);
 
 const SIMPLE_CONTACT_PANEL_ITEMS = new Set(['conversation_actions', 'macros']);
 
