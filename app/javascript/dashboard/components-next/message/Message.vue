@@ -610,7 +610,7 @@ provideMessageContext({
           class="self-start px-2 py-1 text-xs font-medium rounded-md text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
           @click.stop="handleReplyTo"
         >
-          {{ $t('CONVERSATION.CONTEXT_MENU.REPLY_TO') }}
+          {{ $t('CONVERSATION.REPLYBOX.REPLY') }}
         </button>
       </div>
       <MessageError
