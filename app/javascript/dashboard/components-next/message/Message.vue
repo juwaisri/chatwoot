@@ -47,6 +47,7 @@ import WhatsappReferral from './bubbles/Text/WhatsappReferral.vue';
 import MessageError from './MessageError.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { useBranding } from 'shared/composables/useBranding';
+import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
 
 /**
  * @typedef {Object} Attachment
@@ -150,6 +151,8 @@ const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const inbox = computed(() => inboxGetter.value(props.inboxId) || {});
 const isOnChatwootCloud = useMapGetter('globalConfig/isOnChatwootCloud');
+const currentRole = useMapGetter('getCurrentRole');
+const isSimpleStaffMode = computed(() => isSimpleStaffRole(currentRole.value));
 const { replaceInstallationName } = useBranding();
 
 const isCaptainMessage = computed(() => {
@@ -415,6 +418,10 @@ const contextMenuEnabledOptions = computed(() => {
   };
 });
 
+const shouldShowStaffReplyButton = computed(
+  () => isSimpleStaffMode.value && contextMenuEnabledOptions.value.replyTo
+);
+
 const shouldRenderMessage = computed(() => {
   const hasAttachments = !!(props.attachments && props.attachments.length > 0);
   const isEmailContentType = props.contentType === CONTENT_TYPES.INCOMING_EMAIL;
@@ -597,6 +604,14 @@ provideMessageContext({
           :referral="contentAttributes.referral"
         />
         <Component :is="componentToRender" />
+        <button
+          v-if="shouldShowStaffReplyButton"
+          type="button"
+          class="self-start px-2 py-1 text-xs font-medium rounded-md text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
+          @click.stop="handleReplyTo"
+        >
+          {{ $t('CONVERSATION.CONTEXT_MENU.REPLY_TO') }}
+        </button>
       </div>
       <MessageError
         v-if="contentAttributes.externalError"
