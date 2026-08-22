@@ -17,6 +17,7 @@ import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { dynamicTime } from 'shared/helpers/timeHelper';
+import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
 
 const props = defineProps({
   chat: {
@@ -37,6 +38,9 @@ const { width } = useElementSize(conversationHeader);
 const { isAWebWidgetInbox } = useInbox();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
+const isSimpleStaffMode = computed(() =>
+  isSimpleStaffRole(store.getters.getCurrentRole)
+);
 const accountId = computed(() => store.getters.getCurrentAccountId);
 
 const chatMetadata = computed(() => props.chat.meta);
@@ -197,14 +201,21 @@ const copyConversationId = async () => {
       class="flex flex-row items-center justify-start xl:justify-end flex-shrink-0 gap-2 w-full xl:w-auto header-actions-wrap"
     >
       <SLACardLabel
-        v-if="hasSlaPolicyId"
+        v-if="hasSlaPolicyId && !isSimpleStaffMode"
         :chat="chat"
         show-extended-info
         :parent-width="width"
         class="hidden md:flex"
       />
-      <ConversationCallButton :inbox="inbox" :chat="currentChat" />
-      <MoreActions :conversation-id="currentChat.id" />
+      <ConversationCallButton
+        v-if="!isSimpleStaffMode"
+        :inbox="inbox"
+        :chat="currentChat"
+      />
+      <MoreActions
+        v-if="!isSimpleStaffMode"
+        :conversation-id="currentChat.id"
+      />
     </div>
   </div>
 </template>

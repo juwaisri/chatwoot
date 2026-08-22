@@ -13,7 +13,7 @@ describe('Mogadra simple staff navigation', () => {
     expect(isSimpleStaffRole(undefined)).toBe(false);
   });
 
-  it('keeps only the daily conversation and contact actions', () => {
+  it('keeps only the daily conversation list', () => {
     const menu = buildSimpleStaffMenu([
       { name: 'Inbox' },
       {
@@ -35,13 +35,8 @@ describe('Mogadra simple staff navigation', () => {
       { name: 'Settings' },
     ]);
 
-    expect(menu.map(item => item.name)).toEqual(['Conversation', 'Contacts']);
-    expect(menu[0].children.map(item => item.name)).toEqual([
-      'All',
-      'Participating',
-      'Unattended',
-    ]);
-    expect(menu[1].children.map(item => item.name)).toEqual(['All Contacts']);
+    expect(menu.map(item => item.name)).toEqual(['Conversation']);
+    expect(menu[0].children.map(item => item.name)).toEqual(['All']);
   });
 
   it('keeps only conversation actions and macros in the contact panel', () => {

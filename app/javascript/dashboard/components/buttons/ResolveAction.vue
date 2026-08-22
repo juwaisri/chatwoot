@@ -7,6 +7,7 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
+import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
 
 import WootDropdownItem from 'shared/components/ui/dropdown/DropdownItem.vue';
 import WootDropdownMenu from 'shared/components/ui/dropdown/DropdownMenu.vue';
@@ -34,6 +35,9 @@ const closeDropdown = () => toggleDropdown(false);
 const openDropdown = () => toggleDropdown(true);
 
 const currentChat = computed(() => getters.getSelectedChat.value);
+const isSimpleStaffMode = computed(() =>
+  isSimpleStaffRole(getters.getCurrentRole.value)
+);
 
 const isOpen = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.OPEN
@@ -211,7 +215,7 @@ useEmitter(CMD_RESOLVE_CONVERSATION, onCmdResolveConversation);
         @click="onCmdOpenConversation"
       />
       <Button
-        v-if="showAdditionalActions"
+        v-if="showAdditionalActions && !isSimpleStaffMode"
         ref="arrowDownButtonRef"
         icon="i-lucide-chevron-down"
         :disabled="isLoading"
