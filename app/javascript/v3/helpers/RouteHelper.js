@@ -11,6 +11,9 @@ const validateSSOLoginParams = to => {
   return isLoginRoute && hasValidSSOParams;
 };
 
+const validateMogadraOidcHandoff = to =>
+  to.name === 'login' && to.query?.mogadra_oidc === 'complete';
+
 export const validateRouteAccess = (to, next, chatwootConfig = {}) => {
   // Pages with ignoreSession:true would be rendered
   // even if there is an active session
@@ -20,7 +23,7 @@ export const validateRouteAccess = (to, next, chatwootConfig = {}) => {
     return;
   }
 
-  if (validateSSOLoginParams(to)) {
+  if (validateSSOLoginParams(to) || validateMogadraOidcHandoff(to)) {
     clearBrowserSessionCookies();
     next();
     return;

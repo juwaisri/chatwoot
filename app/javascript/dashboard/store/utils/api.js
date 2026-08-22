@@ -32,6 +32,8 @@ export const setAuthCredentials = response => {
   const expiryDate = getHeaderExpiry(response);
   Cookies.set('cw_d_session_info', JSON.stringify(response.headers), {
     expires: differenceInDays(expiryDate, new Date()),
+    secure: true,
+    sameSite: 'Lax',
   });
   setUser(response.data.data, expiryDate);
 };

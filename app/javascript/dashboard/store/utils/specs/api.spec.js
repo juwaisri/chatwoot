@@ -4,7 +4,9 @@ import {
   setLoadingStatus,
   throwErrorMessage,
   parseLinearAPIErrorResponse,
+  setAuthCredentials,
 } from '../api';
+import Cookies from 'js-cookie';
 
 describe('#getLoadingStatus', () => {
   it('returns correct status', () => {
@@ -17,6 +19,25 @@ describe('#setLoadingStatus', () => {
     const state = { fetchAPIloadingStatus: true };
     setLoadingStatus(state, false);
     expect(state.fetchAPIloadingStatus).toBe(false);
+  });
+});
+
+describe('#setAuthCredentials', () => {
+  it('stores the browser session metadata in a Secure SameSite cookie', () => {
+    const cookieSpy = vi.spyOn(Cookies, 'set');
+    const response = {
+      headers: { expiry: Math.floor(Date.now() / 1000) + 86400 },
+      data: { data: { id: 1 } },
+    };
+
+    setAuthCredentials(response);
+
+    expect(cookieSpy).toHaveBeenCalledWith(
+      'cw_d_session_info',
+      JSON.stringify(response.headers),
+      expect.objectContaining({ secure: true, sameSite: 'Lax' })
+    );
+    cookieSpy.mockRestore();
   });
 });
 

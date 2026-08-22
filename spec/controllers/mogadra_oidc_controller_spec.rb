@@ -53,7 +53,7 @@ RSpec.describe MogadraOidcController, type: :request do
     )
   end
 
-  it 'exchanges a valid callback and hands off only to the existing Chatwoot user' do
+  it 'exchanges a valid callback and hands off only to the existing Chatwoot user without a URL bearer' do
     allow(client).to receive(:authorization_url).and_return('https://identity.mogadratravel.com/authorize')
     allow(client).to receive(:exchange_code).and_return('id_token' => 'signed-id-token')
     allow(token_verifier).to receive(:verify_login!).and_return(claims)
@@ -64,8 +64,11 @@ RSpec.describe MogadraOidcController, type: :request do
     get '/auth/mogadra_oidc/callback', params: { state: flow['state'], code: 'single-use-code' }
 
     expect(response).to redirect_to(%r{\Ahttps://chat\.mogadratravel\.com/app/login\?})
-    expect(response.location).to include("email=#{CGI.escape(user.email)}")
-    expect(response.location).to include('sso_auth_token=')
+    expect(response.location).to include('mogadra_oidc=complete')
+    expect(response.location).not_to include('email=')
+    expect(response.location).not_to include('sso_auth_token=')
+    expect(session[:mogadra_oidc_handoff]).to include('user_id' => user.id, 'sso_auth_token' => be_present)
+    expect(user.valid_sso_auth_token?(session[:mogadra_oidc_handoff]['sso_auth_token'])).to be(true)
     expect(session[:mogadra_oidc_flow]).to be_nil
   end
 

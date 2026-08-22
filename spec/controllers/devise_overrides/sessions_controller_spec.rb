@@ -140,6 +140,20 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
         }
 
         expect(response).to have_http_status(:success)
+        expect(user.valid_sso_auth_token?(sso_token)).to be(false)
+      end
+
+      it 'atomically rejects replay of a consumed SSO token' do
+        sso_token = user.generate_sso_auth_token
+
+        post :create, params: { email: user.email, sso_auth_token: sso_token }
+        expect(response).to have_http_status(:success)
+        issued_tokens = user.reload.tokens.deep_dup
+
+        post :create, params: { email: user.email, sso_auth_token: sso_token }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(user.reload.tokens).to eq(issued_tokens)
       end
 
       it 'rejects invalid SSO token' do
@@ -149,6 +163,35 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
         }
 
         expect(response).to have_http_status(:unauthorized)
+      end
+
+      it 'authenticates a Mogadra OIDC handoff without accepting identity data from the client' do
+        attacker = create(:user)
+        handoff_token = user.generate_sso_auth_token
+        attacker_token = attacker.generate_sso_auth_token
+        session[:mogadra_oidc_handoff] = { 'user_id' => user.id, 'sso_auth_token' => handoff_token }
+
+        post :create, params: {
+          mogadra_oidc_handoff: true,
+          email: attacker.email,
+          sso_auth_token: attacker_token
+        }
+
+        expect(response).to have_http_status(:success)
+        expect(response.headers['uid']).to eq(user.email)
+        expect(response.headers['uid']).not_to eq(attacker.email)
+        expect(session[:mogadra_oidc_handoff]).to be_nil
+        expect(user.valid_sso_auth_token?(handoff_token)).to be(false)
+        expect(attacker.valid_sso_auth_token?(attacker_token)).to be(true)
+      end
+
+      it 'rejects and clears an expired Mogadra OIDC handoff' do
+        session[:mogadra_oidc_handoff] = { 'user_id' => user.id, 'sso_auth_token' => 'expired-token' }
+
+        post :create, params: { mogadra_oidc_handoff: true }
+
+        expect(response).to have_http_status(:unauthorized)
+        expect(session[:mogadra_oidc_handoff]).to be_nil
       end
     end
 
@@ -257,6 +300,24 @@ RSpec.describe DeviseOverrides::SessionsController, type: :controller do
 
       it 'does not create a new session row' do
         expect { post :create, params: login_params }.not_to change(user.user_sessions, :count)
+      end
+
+      it 'retains a Mogadra OIDC handoff until the session picker is resolved' do
+        handoff_token = user.generate_sso_auth_token
+        session[:mogadra_oidc_handoff] = { 'user_id' => user.id, 'sso_auth_token' => handoff_token }
+
+        post :create, params: { mogadra_oidc_handoff: true }
+
+        expect(response).to have_http_status(:conflict)
+        expect(session[:mogadra_oidc_handoff]).to be_present
+        expect(user.valid_sso_auth_token?(handoff_token)).to be(true)
+
+        target = user.user_sessions.first
+        post :create, params: { mogadra_oidc_handoff: true, revoke_session_id: target.id }
+
+        expect(response).to have_http_status(:success)
+        expect(session[:mogadra_oidc_handoff]).to be_nil
+        expect(user.valid_sso_auth_token?(handoff_token)).to be(false)
       end
     end
 

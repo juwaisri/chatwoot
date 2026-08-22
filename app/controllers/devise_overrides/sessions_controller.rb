@@ -62,13 +62,14 @@ class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController 
   end
 
   def sso_authentication_request?
-    params[:sso_auth_token].present? && @resource.present?
+    @sso_auth_token.present? && @resource.present?
   end
 
   def handle_sso_authentication
     return if !@impersonation && enforce_session_limit_for_password_login(@resource)
 
-    authenticate_resource_with_sso_token
+    return render_invalid_sso_authentication unless authenticate_resource_with_sso_token
+
     yield @resource if block_given?
     render_create_success
   end
@@ -80,6 +81,10 @@ class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController 
   end
 
   def authenticate_resource_with_sso_token
+    token_kind = @resource.consume_sso_auth_token(@sso_auth_token)
+    return false unless token_kind
+
+    @impersonation = token_kind == 'impersonation'
     # DTA evicts the earliest-expiring token after save when at max_number_of_devices.
     # The short-lived impersonation token would always be that one, so pre-evict to make room.
     make_room_for_impersonation_token if @impersonation
@@ -87,8 +92,8 @@ class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController 
     @resource.save!
 
     sign_in(:user, @resource, store: false, bypass: false)
-    # invalidate the token after the user is signed in
-    @resource.invalidate_sso_auth_token(params[:sso_auth_token])
+    session.delete(:mogadra_oidc_handoff) if @mogadra_oidc_handoff
+    true
   end
 
   def make_room_for_impersonation_token
@@ -99,13 +104,40 @@ class DeviseOverrides::SessionsController < DeviseTokenAuth::SessionsController 
   end
 
   def process_sso_auth_token
+    if params[:mogadra_oidc_handoff].to_s == 'true'
+      process_mogadra_oidc_handoff
+      return
+    end
+
     return if params[:email].blank?
 
     user = User.from_email(params[:email])
     return unless user&.valid_sso_auth_token?(params[:sso_auth_token])
 
     @resource = user
+    @sso_auth_token = params[:sso_auth_token]
     @impersonation = user.sso_auth_token_impersonation?(params[:sso_auth_token])
+  end
+
+  def process_mogadra_oidc_handoff
+    handoff = session[:mogadra_oidc_handoff]
+    user = User.find_by(id: handoff&.fetch('user_id', nil))
+    token = handoff&.fetch('sso_auth_token', nil)
+
+    unless user&.valid_sso_auth_token?(token)
+      session.delete(:mogadra_oidc_handoff)
+      return
+    end
+
+    @resource = user
+    @sso_auth_token = token
+    @impersonation = false
+    @mogadra_oidc_handoff = true
+  end
+
+  def render_invalid_sso_authentication
+    session.delete(:mogadra_oidc_handoff) if @mogadra_oidc_handoff
+    render json: { success: false, errors: [I18n.t('devise_token_auth.sessions.bad_credentials')] }, status: :unauthorized
   end
 
   def handle_mfa_required(user)

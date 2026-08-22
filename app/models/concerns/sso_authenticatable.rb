@@ -11,6 +11,15 @@ module SsoAuthenticatable
     ::Redis::Alfred.delete(sso_token_key(token))
   end
 
+  def consume_sso_auth_token(token)
+    # redis-namespace 1.x does not prefix keys for its unknown GETDEL command.
+    token_kind = ::Redis::Alfred.with do |connection|
+      namespaced_key = "#{connection.full_namespace}:#{sso_token_key(token)}"
+      connection.redis.getdel(namespaced_key)
+    end
+    token_kind if %w[normal impersonation].include?(token_kind)
+  end
+
   def valid_sso_auth_token?(token)
     ::Redis::Alfred.get(sso_token_key(token)).present?
   end

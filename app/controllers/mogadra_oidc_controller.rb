@@ -33,9 +33,10 @@ class MogadraOidcController < ActionController::Base # rubocop:disable Rails/App
     claims = token_verifier.verify_login!(tokens.fetch('id_token'), expected_nonce: flow.fetch('nonce'))
     user = identity_resolver.resolve!(claims)
     session_registry.record!(claims: claims, user: user)
+    establish_chatwoot_handoff(user)
 
     Rails.logger.info("Mogadra OIDC login succeeded user_id=#{user.id}")
-    redirect_to chatwoot_login_url(user, flow.fetch('return_to')), allow_other_host: true
+    redirect_to chatwoot_login_url(flow.fetch('return_to')), allow_other_host: true
   rescue ActionController::ParameterMissing, KeyError, CallbackError,
          MogadraOidc::Client::Error, MogadraOidc::TokenVerifier::Error,
          MogadraOidc::IdentityResolver::Error, MogadraOidc::SessionRegistry::Error,
@@ -103,13 +104,19 @@ class MogadraOidcController < ActionController::Base # rubocop:disable Rails/App
     raise CallbackError, 'OIDC flow state is incomplete'
   end
 
-  def chatwoot_login_url(user, return_to)
+  def chatwoot_login_url(return_to)
     query = {
-      email: user.email,
-      sso_auth_token: user.generate_sso_auth_token,
+      mogadra_oidc: 'complete',
       return_to: configuration.valid_return_path(return_to)
     }
     "#{configuration.frontend_url}/app/login?#{query.to_query}"
+  end
+
+  def establish_chatwoot_handoff(user)
+    session[:mogadra_oidc_handoff] = {
+      'user_id' => user.id,
+      'sso_auth_token' => user.generate_sso_auth_token
+    }
   end
 
   def redirect_to_login(error)

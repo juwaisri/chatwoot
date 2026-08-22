@@ -87,6 +87,37 @@ RSpec.describe User do
       user.invalidate_sso_auth_token(sso_auth_token)
       expect(user.valid_sso_auth_token?(sso_auth_token)).to be false
     end
+
+    it 'atomically consumes a token exactly once' do
+      sso_auth_token = user.generate_sso_auth_token
+
+      expect(user.consume_sso_auth_token(sso_auth_token)).to eq('normal')
+      expect(user.consume_sso_auth_token(sso_auth_token)).to be_nil
+    end
+
+    it 'allows only one concurrent consumer to redeem a token' do
+      sso_auth_token = user.generate_sso_auth_token
+      gate = Queue.new
+      consumers = Array.new(2) do
+        Thread.new do
+          gate.pop
+          user.consume_sso_auth_token(sso_auth_token)
+        end
+      end
+
+      2.times { gate << true }
+      results = consumers.map(&:value)
+
+      expect(results.compact).to eq(['normal'])
+      expect(results.count(nil)).to eq(1)
+    end
+
+    it 'returns the token kind while atomically consuming an impersonation token' do
+      sso_auth_token = user.generate_sso_auth_token(impersonation: true)
+
+      expect(user.consume_sso_auth_token(sso_auth_token)).to eq('impersonation')
+      expect(user.consume_sso_auth_token(sso_auth_token)).to be_nil
+    end
   end
 
   describe 'access token' do

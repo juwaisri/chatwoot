@@ -30,6 +30,31 @@ describe('#validateRouteAccess', () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
+  it('resets cookies for an exact Mogadra OIDC handoff marker', () => {
+    validateRouteAccess(
+      {
+        name: 'login',
+        query: { mogadra_oidc: 'complete' },
+      },
+      next
+    );
+
+    expect(clearBrowserSessionCookies).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not accept an arbitrary Mogadra OIDC handoff marker', () => {
+    validateRouteAccess(
+      {
+        name: 'login',
+        query: { mogadra_oidc: 'unexpected' },
+      },
+      next
+    );
+
+    expect(clearBrowserSessionCookies).not.toHaveBeenCalled();
+  });
+
   it('ignore session and continue to the page if the ignoreSession is present in route definition', () => {
     validateRouteAccess(
       {

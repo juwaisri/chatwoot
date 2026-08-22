@@ -47,6 +47,7 @@ export default {
   },
   props: {
     ssoAuthToken: { type: String, default: '' },
+    mogadraOidcHandoff: { type: Boolean, default: false },
     ssoAccountId: { type: String, default: '' },
     ssoConversationId: { type: String, default: '' },
     email: { type: String, default: '' },
@@ -117,7 +118,7 @@ export default {
     },
   },
   created() {
-    if (this.ssoAuthToken) {
+    if (this.ssoAuthToken || this.mogadraOidcHandoff) {
       this.submitLogin();
     }
     if (this.authError) {
@@ -183,6 +184,7 @@ export default {
           : this.credentials.email,
         password: this.credentials.password,
         sso_auth_token: this.ssoAuthToken,
+        mogadra_oidc_handoff: this.mogadraOidcHandoff,
         ssoAccountId: this.ssoAccountId,
         ssoConversationId: this.ssoConversationId,
       };
@@ -220,7 +222,7 @@ export default {
           }
 
           // Reset URL Params if the authentication is invalid
-          if (this.email) {
+          if (this.email || this.mogadraOidcHandoff) {
             window.location = '/app/login';
           }
           this.loginApi.hasErrored = true;
@@ -255,6 +257,7 @@ export default {
           : this.credentials.email,
         password: this.credentials.password,
         sso_auth_token: this.ssoAuthToken,
+        mogadra_oidc_handoff: this.mogadraOidcHandoff,
         ssoAccountId: this.ssoAccountId,
         ssoConversationId: this.ssoConversationId,
         ...extraParams,

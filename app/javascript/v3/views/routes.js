@@ -17,6 +17,7 @@ export default [
       config: route.query.config,
       email: route.query.email,
       ssoAuthToken: route.query.sso_auth_token,
+      mogadraOidcHandoff: route.query.mogadra_oidc === 'complete',
       ssoAccountId: route.query.sso_account_id,
       ssoConversationId: route.query.sso_conversation_id,
       authError: route.query.error,
