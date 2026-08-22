@@ -167,15 +167,23 @@ const copyConversationId = async () => {
           class="flex items-center gap-1 overflow-hidden text-xs conversation--header--actions text-n-slate-11 text-ellipsis whitespace-nowrap"
         >
           <button
+            v-if="!isSimpleStaffMode"
             type="button"
             class="truncate text-label-small text-n-slate-11 hover:text-n-slate-12 !p-0 cucursor-pointer"
             @click="copyConversationId"
           >
             {{ `#${chat.id}` }}
           </button>
-          <i v-if="hasMultipleInboxes" class="i-lucide-dot size-3" />
-          <InboxName v-if="hasMultipleInboxes" :inbox="inbox" class="!mx-0" />
-          <i class="i-lucide-dot size-3" />
+          <i
+            v-if="hasMultipleInboxes && !isSimpleStaffMode"
+            class="i-lucide-dot size-3"
+          />
+          <InboxName
+            v-if="hasMultipleInboxes && !isSimpleStaffMode"
+            :inbox="inbox"
+            class="!mx-0"
+          />
+          <i v-if="!isSimpleStaffMode" class="i-lucide-dot size-3" />
           <span class="truncate">
             {{
               $t('CONVERSATION.HEADER.ASSIGNED_TO', {
