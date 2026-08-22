@@ -27,6 +27,7 @@ import { calculateScrollTop } from './helpers/scrollTopCalculationHelper';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import {
   filterDuplicateSourceMessages,
+  filterMogadraAiSuggestedReplies,
   getReadMessages,
   getUnreadMessages,
 } from 'dashboard/helper/conversationHelper';
@@ -138,7 +139,9 @@ export default {
       return '';
     },
     getMessages() {
-      const messages = this.currentChat.messages || [];
+      const messages = filterMogadraAiSuggestedReplies(
+        this.currentChat.messages || []
+      );
       const channelMessages = this.isAWhatsAppChannel
         ? filterDuplicateSourceMessages(messages)
         : messages;

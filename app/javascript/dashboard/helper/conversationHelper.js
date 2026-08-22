@@ -16,6 +16,16 @@ const getLastNonActivityMessage = (messageInStore, messageFromAPI) => {
   return messageInStore || messageFromAPI;
 };
 
+/** Mogadra Chat-AI drafts are implementation notes, never staff messages. */
+export const isMogadraAiSuggestedReply = message =>
+  message?.private === true &&
+  /^\s*🤖\s*\*{0,2}Suggested reply\*{0,2}/i.test(
+    String(message?.content || '')
+  );
+
+export const filterMogadraAiSuggestedReplies = (messages = []) =>
+  messages.filter(message => !isMogadraAiSuggestedReply(message));
+
 /**
  * Filters out duplicate source messages from an array of messages.
  * @param {Array} messages - The array of messages to filter.
@@ -47,15 +57,21 @@ export const filterDuplicateSourceMessages = (messages = []) => {
  * @returns {Object} The last message of the conversation.
  */
 export const getLastMessage = m => {
-  const lastMessageIncludingActivity = m.messages[m.messages.length - 1];
+  const visibleMessages = filterMogadraAiSuggestedReplies(m.messages);
+  const lastMessageIncludingActivity =
+    visibleMessages[visibleMessages.length - 1];
 
-  const nonActivityMessages = m.messages.filter(
+  const nonActivityMessages = visibleMessages.filter(
     message => message.message_type !== 2
   );
   const lastNonActivityMessageInStore =
     nonActivityMessages[nonActivityMessages.length - 1];
 
-  const lastNonActivityMessageFromAPI = m.last_non_activity_message;
+  const lastNonActivityMessageFromAPI = isMogadraAiSuggestedReply(
+    m.last_non_activity_message
+  )
+    ? null
+    : m.last_non_activity_message;
 
   // If API value and store value for last non activity message
   // is empty, then return the last activity message

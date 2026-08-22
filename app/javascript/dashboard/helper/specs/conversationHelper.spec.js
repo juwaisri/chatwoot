@@ -1,5 +1,6 @@
 import {
   filterDuplicateSourceMessages,
+  isMogadraAiSuggestedReply,
   getLastMessage,
   getReadMessages,
   getUnreadMessages,
@@ -12,6 +13,33 @@ import {
 } from './fixtures/conversationFixtures';
 
 describe('conversationHelper', () => {
+  describe('#isMogadraAiSuggestedReply', () => {
+    it('hides Mogadra AI suggestion notes even when Chatwoot records a User sender', () => {
+      expect(
+        isMogadraAiSuggestedReply({
+          private: true,
+          sender: { type: 'user' },
+          content: '🤖 **Suggested reply**\n\nDraft for staff',
+        })
+      ).toBe(true);
+    });
+
+    it('keeps normal private notes and customer-visible messages', () => {
+      expect(
+        isMogadraAiSuggestedReply({
+          private: true,
+          content: '@Ahmad please review',
+        })
+      ).toBe(false);
+      expect(
+        isMogadraAiSuggestedReply({
+          private: false,
+          content: '🤖 **Suggested reply**',
+        })
+      ).toBe(false);
+    });
+  });
+
   describe('#filterDuplicateSourceMessages', () => {
     it('returns messages without duplicate source_id and all messages without source_id', () => {
       const input = [
@@ -60,6 +88,29 @@ describe('conversationHelper', () => {
   });
 
   describe('#lastMessage', () => {
+    it('never uses a hidden Mogadra AI suggestion as the conversation preview', () => {
+      const customerMessage = {
+        id: 10,
+        content: 'Customer message',
+        message_type: 0,
+        created_at: 10,
+      };
+      const hiddenSuggestion = {
+        id: 11,
+        content: '🤖 **Suggested reply**\n\nDraft',
+        message_type: 1,
+        private: true,
+        created_at: 11,
+      };
+
+      expect(
+        getLastMessage({
+          messages: [customerMessage, hiddenSuggestion],
+          last_non_activity_message: hiddenSuggestion,
+        })
+      ).toEqual(customerMessage);
+    });
+
     it("should return last activity message if both api and store doesn't have other messages", () => {
       const testConversation = {
         messages: [conversationData.messages[0]],

@@ -16,6 +16,7 @@ import {
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { CONVERSATION_EVENTS } from '../../../helper/AnalyticsHelper/events';
+import { filterMogadraAiSuggestedReplies } from 'dashboard/helper/conversationHelper';
 
 import Policy from 'dashboard/components/policy.vue';
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -59,7 +60,7 @@ const mappedConversations = computed(() =>
   addTypeToRecords(conversationRecords, 'conversation')
 );
 const mappedMessages = computed(() =>
-  addTypeToRecords(messageRecords, 'message')
+  filterMogadraAiSuggestedReplies(addTypeToRecords(messageRecords, 'message'))
 );
 const mappedArticles = computed(() =>
   addTypeToRecords(articleRecords, 'article')
