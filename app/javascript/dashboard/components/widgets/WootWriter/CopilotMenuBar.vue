@@ -6,6 +6,7 @@ import { useMapGetter } from 'dashboard/composables/store';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import Button from 'dashboard/components-next/button/Button.vue';
 import DropdownBody from 'next/dropdown-menu/base/DropdownBody.vue';
+import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
 
 import Icon from 'next/icon/Icon.vue';
 
@@ -35,6 +36,8 @@ const emit = defineEmits(['executeCopilotAction']);
 const { t } = useI18n();
 
 const replyMode = useMapGetter('draftMessages/getReplyEditorMode');
+const currentRole = useMapGetter('getCurrentRole');
+const isSimpleStaffMode = computed(() => isSimpleStaffRole(currentRole.value));
 
 // Selection-based menu items (when text is selected)
 const menuItems = computed(() => {
@@ -117,7 +120,11 @@ const menuItems = computed(() => {
 
 const generalMenuItems = computed(() => {
   const items = [];
-  if (props.conversationId && replyMode.value === REPLY_EDITOR_MODES.REPLY) {
+  if (
+    !isSimpleStaffMode.value &&
+    props.conversationId &&
+    replyMode.value === REPLY_EDITOR_MODES.REPLY
+  ) {
     items.push({
       label: t('INTEGRATION_SETTINGS.OPEN_AI.REPLY_OPTIONS.SUGGESTION'),
       key: 'reply_suggestion',
