@@ -191,7 +191,7 @@ const copyConversationId = async () => {
               })
             }}
           </span>
-          <template v-if="isSimpleStaffMode && currentContact.phone_number">
+          <template v-if="currentContact.phone_number">
             <i class="i-lucide-dot size-3" />
             <span class="truncate" dir="ltr">
               {{ currentContact.phone_number }}
