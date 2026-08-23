@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
-import { useElementSize } from '@vueuse/core';
+import { useElementSize, useNow } from '@vueuse/core';
 import BackButton from '../BackButton.vue';
 import InboxName from '../InboxName.vue';
 import MoreActions from './MoreActions.vue';
@@ -18,6 +18,7 @@ import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { dynamicTime } from 'shared/helpers/timeHelper';
 import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
+import { isMogadraAiWorking } from 'dashboard/helper/conversationHelper';
 
 const props = defineProps({
   chat: {
@@ -35,6 +36,7 @@ const store = useStore();
 const route = useRoute();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
+const now = useNow({ interval: 5000 });
 const { isAWebWidgetInbox } = useInbox();
 
 const currentChat = computed(() => store.getters.getSelectedChat);
@@ -109,6 +111,10 @@ const assignedAgentName = computed(
     t('CONVERSATION.UNASSIGNED')
 );
 
+const aiWorking = computed(() =>
+  isMogadraAiWorking(props.chat, now.value.getTime())
+);
+
 const waitingSinceLabel = computed(() => {
   if (!props.chat?.waiting_since) return '';
 
@@ -153,6 +159,13 @@ const copyConversationId = async () => {
             class="text-sm font-medium truncate leading-tight text-n-slate-12"
           >
             {{ currentContact.name }}
+          </span>
+          <span
+            v-if="aiWorking"
+            class="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-n-teal-3 px-2 py-0.5 text-xs font-medium text-n-teal-11"
+          >
+            <span class="size-1.5 rounded-full bg-n-teal-9 animate-pulse" />
+            {{ $t('CONVERSATION.HEADER.MOGADRA_AI_WORKING') }}
           </span>
           <fluent-icon
             v-if="!isHMACVerified"

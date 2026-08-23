@@ -137,6 +137,7 @@
       "DETAILS": "details",
       "COPY_ID_SUCCESS": "Conversation ID copied to clipboard",
       "ASSIGNED_TO": "Assigned: {agent}",
+      "MOGADRA_AI_WORKING": "Mogadra AI is working…",
       "CUSTOMER_WAITING": "Customer waiting {time}",
       "SNOOZED_UNTIL": "Snoozed until",
       "SNOOZED_UNTIL_TOMORROW": "Snoozed until tomorrow",

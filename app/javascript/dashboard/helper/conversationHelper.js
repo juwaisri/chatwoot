@@ -85,6 +85,31 @@ export const getLastMessage = m => {
   );
 };
 
+const MOGADRA_AI_WORKING_WINDOW_MS = 90_000;
+
+/**
+ * Show staff a short, self-expiring signal while an unassigned customer turn
+ * is waiting for Mogadra AI. This is derived from live conversation state, so
+ * it cannot become a stale persisted flag after a restart.
+ */
+export const isMogadraAiWorking = (chat, nowMs = Date.now()) => {
+  const assignee = chat?.meta?.assignee;
+  const humanAssigned =
+    assignee?.id && assignee.type !== 'agent_bot' && !assignee.bot_type;
+  if (humanAssigned) return false;
+
+  const lastMessage = getLastMessage(chat || {});
+  if (!lastMessage || lastMessage.message_type !== 0 || lastMessage.private)
+    return false;
+
+  const createdAt = Number(lastMessage.created_at);
+  if (!Number.isFinite(createdAt)) return false;
+  const createdAtMs =
+    createdAt > 1_000_000_000_000 ? createdAt : createdAt * 1000;
+  const ageMs = nowMs - createdAtMs;
+  return ageMs >= 0 && ageMs <= MOGADRA_AI_WORKING_WINDOW_MS;
+};
+
 /**
  * Filters messages that have been read by the agent.
  * @param {Array} messages - The array of messages to filter.
