@@ -87,7 +87,8 @@ RUN if [ "$RAILS_ENV" = "production" ]; then \
   fi
 
 # Generate .git_sha file with current commit hash
-RUN git rev-parse HEAD > /app/.git_sha
+ARG SOURCE_COMMIT=""
+RUN if [ -n "$SOURCE_COMMIT" ]; then printf '%s\n' "$SOURCE_COMMIT" > /app/.git_sha; else git rev-parse HEAD > /app/.git_sha; fi
 
 # Remove unnecessary files
 RUN rm -rf /gems/ruby/3.4.0/cache/*.gem \
@@ -97,6 +98,9 @@ RUN rm -rf /gems/ruby/3.4.0/cache/*.gem \
 
 # final build stage
 FROM ruby:3.4.4-alpine3.21
+
+ARG SOURCE_COMMIT="unknown"
+LABEL org.opencontainers.image.revision=$SOURCE_COMMIT
 
 ARG NODE_VERSION="24.13.0"
 ARG PNPM_VERSION="10.2.0"
