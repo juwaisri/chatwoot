@@ -3,36 +3,21 @@ require 'rails_helper'
 RSpec.describe MogadraAi::BurstContentService do
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
-  let(:agent_bot) { create(:agent_bot, account: account) }
-  let(:office_team) { create(:team, account: account) }
-  let(:bot_team) { create(:team, account: account) }
+  let(:reader_agent_bot) { create(:agent_bot, account: account) }
   let(:contact) { create(:contact, account: account) }
   let(:conversation) do
-    create(:conversation, account: account, inbox: inbox, contact: contact, status: :open, team: bot_team)
+    create(:conversation, account: account, inbox: inbox, contact: contact, status: :open)
   end
   let(:configuration) do
     MogadraAi::BurstContentConfiguration.new(
       account_id: account.id,
       inbox_id: inbox.id,
-      agent_bot_id: agent_bot.id,
-      office_team_id: office_team.id,
-      bot_team_id: bot_team.id
+      reader_agent_bot_id: reader_agent_bot.id
     )
   end
-  let(:service) { described_class.new(conversation: conversation, actor: agent_bot, configuration: configuration) }
+  let(:service) { described_class.new(conversation: conversation, actor: reader_agent_bot, configuration: configuration) }
 
-  before do
-    conversation
-    create(:agent_bot_inbox, account: account, inbox: inbox, agent_bot: agent_bot)
-    MogadraAiOwnershipBinding.create!(
-      account: account,
-      inbox: inbox,
-      agent_bot: agent_bot,
-      office_team: office_team,
-      bot_team: bot_team,
-      open_only: true
-    )
-  end
+  before { conversation }
 
   it 'returns a strict content-free capability for the exact display-id route identity' do
     result = service.perform(raw_query: "mode=capability&inbox_id=#{inbox.id}")
@@ -43,7 +28,7 @@ RSpec.describe MogadraAi::BurstContentService do
       account_id: account.id,
       inbox_id: inbox.id,
       conversation_id: conversation.display_id,
-      ownership_revision: conversation.current_mogadra_ai_ownership_revision,
+      ownership_revision: 0,
       read_contract: 'EXACT_MEMBERS_ONLY',
       max_message_count: 32,
       max_message_characters: 16_000,
@@ -143,7 +128,7 @@ RSpec.describe MogadraAi::BurstContentService do
       create(:message, account: account, inbox: inbox, conversation: conversation, sender: contact, message_type: :template),
       create(:message, account: account, inbox: inbox, conversation: conversation, sender: nil, message_type: :incoming),
       create(:message, account: account, inbox: inbox, conversation: conversation, sender: staff, message_type: :incoming),
-      create(:message, account: account, inbox: inbox, conversation: conversation, sender: agent_bot, message_type: :incoming),
+      create(:message, account: account, inbox: inbox, conversation: conversation, sender: reader_agent_bot, message_type: :incoming),
       create(:message, account: account, inbox: inbox, conversation: conversation, sender: other_contact, message_type: :incoming)
     ]
 
@@ -210,18 +195,17 @@ RSpec.describe MogadraAi::BurstContentService do
     end.to raise_error(described_class::MemberRejected, 'burst_content_member_invalid')
   end
 
-  it 'requires the exact configured bound AgentBot and its active inbox link' do
+  it 'requires the exact configured reader AgentBot and no ownership binding or active inbox link' do
     message = create(:message, account: account, inbox: inbox, conversation: conversation, sender: contact)
     other_bot = create(:agent_bot, account: account)
     forbidden_service = described_class.new(conversation: conversation, actor: other_bot, configuration: configuration)
 
+    expect(MogadraAiOwnershipBinding.where(account_id: account.id, inbox_id: inbox.id)).not_to exist
+    expect(AgentBotInbox.where(account_id: account.id, inbox_id: inbox.id, agent_bot_id: reader_agent_bot.id)).not_to exist
+    expect(service.perform(raw_query: "inbox_id=#{inbox.id}&message_ids=#{message.id}").dig(:messages, 0, :id)).to eq(message.id)
+
     expect do
       forbidden_service.perform(raw_query: "inbox_id=#{inbox.id}&message_ids=#{message.id}")
     end.to raise_error(described_class::Forbidden, 'burst_content_actor_forbidden')
-
-    AgentBotInbox.where(agent_bot: agent_bot, inbox: inbox).update_all(status: 1) # rubocop:disable Rails/SkipsModelValidations
-    expect do
-      service.perform(raw_query: "inbox_id=#{inbox.id}&message_ids=#{message.id}")
-    end.to raise_error(described_class::VerificationFailed, 'burst_content_configuration_unready')
   end
 end

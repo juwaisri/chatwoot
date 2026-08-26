@@ -16,7 +16,6 @@ class MogadraAi::BurstContentService
   class MemberNotFound < StandardError; end
   class MemberRejected < StandardError; end
   class ResponseTooLarge < StandardError; end
-  class VerificationFailed < StandardError; end
 
   def initialize(conversation:, actor:, configuration:)
     @conversation = conversation
@@ -53,7 +52,10 @@ class MogadraAi::BurstContentService
       account_id: conversation.account_id,
       inbox_id: conversation.inbox_id,
       conversation_id: conversation.display_id,
-      ownership_revision: conversation.current_mogadra_ai_ownership_revision,
+      # The strict-shadow reader is intentionally independent from the future
+      # ownership-CAS schema. Zero truthfully denotes that no ownership
+      # revision participates in this read-only capability proof.
+      ownership_revision: 0,
       read_contract: 'EXACT_MEMBERS_ONLY',
       max_message_count: MAX_MESSAGE_COUNT,
       max_message_characters: MAX_MESSAGE_CHARACTERS,
@@ -82,31 +84,14 @@ class MogadraAi::BurstContentService
 
   def authorize!
     raise Forbidden, 'burst_content_actor_forbidden' unless actor_authorized?
-    raise VerificationFailed, 'burst_content_configuration_unready' unless configuration_ready?
   end
 
   def actor_authorized?
     actor.is_a?(AgentBot) &&
-      actor.id == configuration.agent_bot_id &&
+      actor.id == configuration.reader_agent_bot_id &&
+      actor.account_id == configuration.account_id &&
       conversation.account_id == configuration.account_id &&
       conversation.inbox_id == configuration.inbox_id
-  end
-
-  def configuration_ready?
-    binding_ready = MogadraAiOwnershipBinding.exists?(
-      account_id: configuration.account_id,
-      inbox_id: configuration.inbox_id,
-      agent_bot_id: configuration.agent_bot_id,
-      office_team_id: configuration.office_team_id,
-      bot_team_id: configuration.bot_team_id,
-      open_only: true
-    )
-    bot_link_ready = AgentBotInbox.active.exists?(
-      account_id: configuration.account_id,
-      inbox_id: configuration.inbox_id,
-      agent_bot_id: configuration.agent_bot_id
-    )
-    binding_ready && bot_link_ready
   end
 
   def exact_query_values(pairs, expected_keys)

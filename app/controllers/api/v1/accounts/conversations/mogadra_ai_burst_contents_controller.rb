@@ -1,7 +1,6 @@
 class Api::V1::Accounts::Conversations::MogadraAiBurstContentsController < Api::V1::Accounts::Conversations::BaseController
   rescue_from MogadraAi::BurstContentConfiguration::UnreadyError, with: :render_unready
   rescue_from MogadraAi::BurstContentService::Forbidden, with: :render_forbidden
-  rescue_from MogadraAi::BurstContentService::VerificationFailed, with: :render_unready
 
   def show
     raise MogadraAi::BurstContentService::InvalidRequest, 'burst_content_query_invalid' if request.request_parameters.present?

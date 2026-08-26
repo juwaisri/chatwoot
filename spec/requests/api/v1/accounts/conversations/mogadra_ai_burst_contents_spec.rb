@@ -5,39 +5,27 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
 
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
-  let(:agent_bot) { create(:agent_bot, account: account) }
-  let(:office_team) { create(:team, account: account) }
-  let(:bot_team) { create(:team, account: account) }
+  let(:reader_agent_bot) { create(:agent_bot, account: account) }
+  let(:writer_agent_bot) { create(:agent_bot, account: account) }
   let(:contact) { create(:contact, account: account, name: 'Sensitive Contact', email: 'sensitive@example.test') }
   let(:conversation) do
-    create(:conversation, account: account, inbox: inbox, contact: contact, status: :open, team: bot_team)
+    create(:conversation, account: account, inbox: inbox, contact: contact, status: :open)
   end
   let(:path) { "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/mogadra_ai_burst_content" }
-  let(:headers) { { api_access_token: agent_bot.access_token.token, Accept: 'application/json' } }
+  let(:headers) { { api_access_token: reader_agent_bot.access_token.token, Accept: 'application/json' } }
   let(:environment) do
     {
       'MOGADRA_AI_BURST_CONTENT_ENABLED' => 'true',
-      'MOGADRA_AI_OWNERSHIP_MIRROR_ENABLED' => 'true',
-      'MOGADRA_AI_OPEN_ONLY_CONVERSATIONS' => 'true',
-      'MOGADRA_AI_OWNERSHIP_ACCOUNT_ID' => account.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_INBOX_ID' => inbox.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_AGENT_BOT_ID' => agent_bot.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_OFFICE_TEAM_ID' => office_team.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_BOT_TEAM_ID' => bot_team.id.to_s
+      'MOGADRA_AI_BURST_CONTENT_ACCOUNT_ID' => account.id.to_s,
+      'MOGADRA_AI_BURST_CONTENT_INBOX_ID' => inbox.id.to_s,
+      'MOGADRA_AI_BURST_CONTENT_READER_AGENT_BOT_ID' => reader_agent_bot.id.to_s,
+      'MOGADRA_AI_OWNERSHIP_MIRROR_ENABLED' => 'false',
+      'MOGADRA_AI_OWNERSHIP_AGENT_BOT_ID' => writer_agent_bot.id.to_s
     }
   end
 
   before do
     conversation
-    create(:agent_bot_inbox, account: account, inbox: inbox, agent_bot: agent_bot)
-    MogadraAiOwnershipBinding.create!(
-      account: account,
-      inbox: inbox,
-      agent_bot: agent_bot,
-      office_team: office_team,
-      bot_team: bot_team,
-      open_only: true
-    )
     clear_enqueued_jobs
   end
 
@@ -58,7 +46,7 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
       'account_id' => account.id,
       'inbox_id' => inbox.id,
       'conversation_id' => route_display_id,
-      'ownership_revision' => conversation.current_mogadra_ai_ownership_revision,
+      'ownership_revision' => 0,
       'read_contract' => 'EXACT_MEMBERS_ONLY',
       'max_message_count' => 32,
       'max_message_characters' => 16_000,
@@ -108,7 +96,7 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
     expect(enqueued_jobs).to be_empty
   end
 
-  it 'is disabled by default and requires the complete immutable ownership configuration' do
+  it 'is disabled by default and fails unready when reader and writer identities collide' do
     message = create(:message, account: account, inbox: inbox, conversation: conversation, sender: contact)
 
     with_modified_env(environment.merge('MOGADRA_AI_BURST_CONTENT_ENABLED' => 'false')) do
@@ -118,8 +106,7 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
     expect(response).to have_http_status(:service_unavailable)
     expect(response.parsed_body).to eq('error' => 'mogadra_ai_burst_content_unready')
 
-    mismatched_team = create(:team, account: account)
-    with_modified_env(environment.merge('MOGADRA_AI_OWNERSHIP_OFFICE_TEAM_ID' => mismatched_team.id.to_s)) do
+    with_modified_env(environment.merge('MOGADRA_AI_OWNERSHIP_AGENT_BOT_ID' => reader_agent_bot.id.to_s)) do
       get "#{path}?mode=capability&inbox_id=#{inbox.id}", headers: headers
     end
 
@@ -127,14 +114,24 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
     expect(response.parsed_body).to eq('error' => 'mogadra_ai_burst_content_unready')
   end
 
-  it 'allows only the exact bound AgentBot and denies authenticated users and other bots' do
+  it 'allows only the exact reader AgentBot and denies the ownership writer, users and other bots' do
     message = create(:message, account: account, inbox: inbox, conversation: conversation, sender: contact)
     other_bot = create(:agent_bot, account: account)
-    create(:agent_bot_inbox, account: account, inbox: inbox, agent_bot: other_bot)
     user = create(:user, account: account)
+    MogadraAiOwnershipBinding.create!(
+      account: account,
+      inbox: inbox,
+      agent_bot: writer_agent_bot,
+      office_team: create(:team, account: account),
+      bot_team: create(:team, account: account),
+      open_only: true
+    )
     query_path = "#{path}?inbox_id=#{inbox.id}&message_ids=#{message.id}"
 
     with_modified_env(environment) do
+      get query_path, headers: { api_access_token: writer_agent_bot.access_token.token, Accept: 'application/json' }
+      expect(response).to have_http_status(:unauthorized)
+
       get query_path, headers: { api_access_token: other_bot.access_token.token, Accept: 'application/json' }
       expect(response).to have_http_status(:unauthorized)
 
@@ -142,6 +139,26 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
     end
 
     expect(response).to have_http_status(:unauthorized)
+  end
+
+  it 'denies the reader AgentBot from write and generic APIs even while burst reads are disabled', :aggregate_failures do
+    delivery_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/mogadra_ai_delivery"
+    ownership_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/mogadra_ai_ownership_mirror"
+    messages_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages"
+    counts_before = [Message.count, MogadraAiDeliveryReceipt.count, MogadraAiOwnershipOperation.count]
+
+    with_modified_env(environment.merge('MOGADRA_AI_BURST_CONTENT_ENABLED' => 'false')) do
+      post delivery_path, params: {}, headers: headers, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      post ownership_path, params: {}, headers: headers, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      post messages_path, params: { content: 'must not be created' }, headers: headers, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    expect([Message.count, MogadraAiDeliveryReceipt.count, MogadraAiOwnershipOperation.count]).to eq(counts_before)
   end
 
   it 'rejects malformed, duplicate and extra query parameters without returning partial data' do
@@ -178,7 +195,7 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
   end
 
   it 'fails closed for a missing, cross-conversation or non-customer member' do
-    other_conversation = create(:conversation, account: account, inbox: inbox, contact: contact, status: :open, team: bot_team)
+    other_conversation = create(:conversation, account: account, inbox: inbox, contact: contact, status: :open)
     other_message = create(:message, account: account, inbox: inbox, conversation: other_conversation, sender: contact)
     staff = create(:user, account: account)
     staff_message = create(
@@ -202,7 +219,7 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
     expect(response.parsed_body).to eq('error' => 'burst_content_member_invalid')
   end
 
-  it 'does not grant the bound AgentBot access to generic message history' do
+  it 'does not grant the reader AgentBot access to generic message history' do
     generic_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages"
 
     with_modified_env(environment) do

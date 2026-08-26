@@ -6,39 +6,27 @@ RSpec.describe 'Mogadra Chat-AI burst content cross-repository contract', type: 
 
   let(:account) { create(:account) }
   let(:inbox) { create(:inbox, account: account) }
-  let(:agent_bot) { create(:agent_bot, account: account) }
-  let(:office_team) { create(:team, account: account) }
-  let(:bot_team) { create(:team, account: account) }
+  let(:reader_agent_bot) { create(:agent_bot, account: account) }
+  let(:writer_agent_bot) { create(:agent_bot, account: account) }
   let(:contact) { create(:contact, account: account, name: 'Synthetic Contract Contact') }
   let(:conversation) do
-    create(:conversation, account: account, inbox: inbox, contact: contact, status: :open, team: bot_team)
+    create(:conversation, account: account, inbox: inbox, contact: contact, status: :open)
   end
   let(:path) { "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/mogadra_ai_burst_content" }
-  let(:headers) { { api_access_token: agent_bot.access_token.token, Accept: 'application/json' } }
+  let(:headers) { { api_access_token: reader_agent_bot.access_token.token, Accept: 'application/json' } }
   let(:environment) do
     {
       'MOGADRA_AI_BURST_CONTENT_ENABLED' => 'true',
-      'MOGADRA_AI_OWNERSHIP_MIRROR_ENABLED' => 'true',
-      'MOGADRA_AI_OPEN_ONLY_CONVERSATIONS' => 'true',
-      'MOGADRA_AI_OWNERSHIP_ACCOUNT_ID' => account.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_INBOX_ID' => inbox.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_AGENT_BOT_ID' => agent_bot.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_OFFICE_TEAM_ID' => office_team.id.to_s,
-      'MOGADRA_AI_OWNERSHIP_BOT_TEAM_ID' => bot_team.id.to_s
+      'MOGADRA_AI_BURST_CONTENT_ACCOUNT_ID' => account.id.to_s,
+      'MOGADRA_AI_BURST_CONTENT_INBOX_ID' => inbox.id.to_s,
+      'MOGADRA_AI_BURST_CONTENT_READER_AGENT_BOT_ID' => reader_agent_bot.id.to_s,
+      'MOGADRA_AI_OWNERSHIP_MIRROR_ENABLED' => 'false',
+      'MOGADRA_AI_OWNERSHIP_AGENT_BOT_ID' => writer_agent_bot.id.to_s
     }
   end
 
   before do
     conversation
-    create(:agent_bot_inbox, account: account, inbox: inbox, agent_bot: agent_bot)
-    MogadraAiOwnershipBinding.create!(
-      account: account,
-      inbox: inbox,
-      agent_bot: agent_bot,
-      office_team: office_team,
-      bot_team: bot_team,
-      open_only: true
-    )
     clear_enqueued_jobs
     clear_performed_jobs
   end
@@ -92,7 +80,7 @@ RSpec.describe 'Mogadra Chat-AI burst content cross-repository contract', type: 
       account: account,
       inbox: inbox,
       conversation: conversation,
-      sender: agent_bot,
+      sender: reader_agent_bot,
       message_type: :incoming,
       content: 'synthetic bot fragment'
     )
@@ -128,8 +116,7 @@ RSpec.describe 'Mogadra Chat-AI burst content cross-repository contract', type: 
       account: account,
       inbox: inbox,
       contact: contact,
-      status: :open,
-      team: bot_team
+      status: :open
     )
     wrong_scope_message = create(
       :message,
@@ -146,6 +133,7 @@ RSpec.describe 'Mogadra Chat-AI burst content cross-repository contract', type: 
     clear_performed_jobs
     conversation_before = conversation.reload.attributes
     message_count_before = Message.count
+    binding_count_before = MogadraAiOwnershipBinding.count
 
     capability = captured_get("#{path}?mode=capability&inbox_id=#{inbox.id}")
     exact_content = captured_get("#{path}?inbox_id=#{inbox.id}&message_ids=#{requested_message_ids.join(',')}")
@@ -179,6 +167,7 @@ RSpec.describe 'Mogadra Chat-AI burst content cross-repository contract', type: 
       eq('status' => 404, 'body' => { 'error' => 'burst_content_member_not_found' })
     )
     expect(Message.count).to eq(message_count_before)
+    expect(MogadraAiOwnershipBinding.count).to eq(binding_count_before)
     expect(conversation.reload.attributes).to eq(conversation_before)
     expect(enqueued_jobs).to be_empty
     expect(performed_jobs).to be_empty
