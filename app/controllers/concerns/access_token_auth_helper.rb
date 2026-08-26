@@ -28,13 +28,28 @@ module AccessTokenAuthHelper
   end
 
   def validate_bot_access_token!
-    return if Current.user.is_a?(User)
     return if @resource.is_a?(AgentBot) && agent_bot_accessible?
+    return if @resource.is_a?(User) && !mogadra_ai_burst_content_endpoint?
 
     render_unauthorized('Access to this endpoint is not authorized for bots')
   end
 
   def agent_bot_accessible?
+    if mogadra_ai_burst_content_endpoint?
+      return MogadraAi::BurstContentConfiguration.route_accessible?(
+        actor: @resource,
+        account_id: params[:account_id],
+        conversation_display_id: params[:conversation_id].presence || params[:id]
+      )
+    end
+    return false if MogadraAi::BurstContentConfiguration.reader_agent_bot?(@resource)
+
     BOT_ACCESSIBLE_ENDPOINTS.fetch(params[:controller], []).include?(params[:action])
   end
+
+  def mogadra_ai_burst_content_endpoint?
+    params[:controller] == 'api/v1/accounts/conversations/mogadra_ai_burst_contents' &&
+      params[:action] == 'show'
+  end
+
 end
