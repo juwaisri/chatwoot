@@ -52,7 +52,8 @@ artifact = {
   },
   requested_message_ids: [second.id, first.id],
   expected_joined_content: "مقطع HTTP تجريبي ثان\nsynthetic first HTTP fragment",
-  reader_access_token: reader_agent_bot.access_token.token
+  reader_access_token: reader_agent_bot.access_token.token,
+  writer_access_token: writer_agent_bot.access_token.token
 }
 
 FileUtils.mkdir_p(File.dirname(artifact_path))
