@@ -7,6 +7,7 @@ import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useConversationRequiredAttributes } from 'dashboard/composables/useConversationRequiredAttributes';
+import { useConfig } from 'dashboard/composables/useConfig';
 import { isSimpleStaffRole } from 'dashboard/helper/simpleStaff';
 
 import WootDropdownItem from 'shared/components/ui/dropdown/DropdownItem.vue';
@@ -25,6 +26,7 @@ const store = useStore();
 const getters = useStoreGetters();
 const { t } = useI18n();
 const { checkMissingAttributes } = useConversationRequiredAttributes();
+const { twoStateConversations } = useConfig();
 
 const arrowDownButtonRef = ref(null);
 const isLoading = ref(false);
@@ -53,7 +55,7 @@ const isSnoozed = computed(
 );
 
 const showAdditionalActions = computed(
-  () => !isPending.value && !isSnoozed.value
+  () => !twoStateConversations && !isPending.value && !isSnoozed.value
 );
 
 const showOpenButton = computed(() => {

@@ -10,6 +10,7 @@ import actionQueryGenerator from 'dashboard/helper/actionQueryGenerator.js';
 import { getActionIcon } from 'dashboard/helper/automationHelper';
 import { useMacros } from 'dashboard/composables/useMacros';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useConfig } from 'dashboard/composables/useConfig';
 
 const store = useStore();
 const getters = useStoreGetters();
@@ -21,12 +22,17 @@ const { t } = useI18n();
 
 const { getMacroDropdownValues } = useMacros();
 const { isAdmin } = useAdmin();
+const { twoStateConversations } = useConfig();
 
 const macro = ref(null);
 const mode = ref('CREATE');
 
 const macroActionTypes = computed(() => {
-  return MACRO_ACTION_TYPES.map(type => ({
+  const actionTypes = twoStateConversations
+    ? MACRO_ACTION_TYPES.filter(type => type.key !== 'snooze_conversation')
+    : MACRO_ACTION_TYPES;
+
+  return actionTypes.map(type => ({
     ...type,
     label: t(`MACROS.ACTIONS.${type.label}`),
     icon: getActionIcon(type.key),

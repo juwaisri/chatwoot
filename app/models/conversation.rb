@@ -77,6 +77,7 @@ class Conversation < ApplicationRecord
   validates :contact_id, presence: true
   before_validation :validate_additional_attributes
   before_validation :reset_agent_bot_when_assignee_present
+  before_validation :normalize_mogadra_two_state_status
   validates :additional_attributes, jsonb_attributes_length: true
   validates :custom_attributes, jsonb_attributes_length: true
   validates :uuid, uniqueness: true
@@ -313,10 +314,17 @@ class Conversation < ApplicationRecord
 
   def set_active_bot_conversation
     # TODO: make this an inbox config instead of assuming bot conversations should start as pending
-    self.status = :pending
+    self.status = MogadraTwoStateConversations.enabled? ? :open : :pending
     return unless inbox.agent_bot_inbox&.active? && assignee_id.blank?
 
     self.assignee_agent_bot = inbox.agent_bot
+  end
+
+  def normalize_mogadra_two_state_status
+    return unless MogadraTwoStateConversations.enabled?
+
+    self.status = :open if pending? || snoozed?
+    self.snoozed_until = nil
   end
 
   def notify_conversation_creation

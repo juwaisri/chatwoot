@@ -6,6 +6,7 @@ import { getUnixTime } from 'date-fns';
 import { findSnoozeTime } from 'dashboard/helper/snoozeHelpers';
 import { emitter } from 'shared/helpers/mitt';
 import { useBulkActions } from 'dashboard/composables/chatlist/useBulkActions.js';
+import { useConfig } from 'dashboard/composables/useConfig';
 import wootConstants from 'dashboard/constants/globals';
 import {
   CMD_BULK_ACTION_SNOOZE_CONVERSATION,
@@ -56,6 +57,7 @@ defineOptions({
 
 const attrs = useAttrs();
 const { t } = useI18n();
+const { twoStateConversations } = useConfig();
 
 const {
   selectedConversations,
@@ -188,7 +190,7 @@ onUnmounted(() => {
           <BulkUpdateActions
             :show-resolve="!showResolvedAction"
             :show-reopen="!showOpenAction"
-            :show-snooze="!showSnoozedAction"
+            :show-snooze="!twoStateConversations && !showSnoozedAction"
             @update="onUpdateConversations"
           />
           <BulkAgentActions

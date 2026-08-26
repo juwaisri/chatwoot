@@ -42,6 +42,12 @@ export function useConfig() {
    */
   const inboxEventsEnabled = config.inboxEventsEnabled === 'true';
 
+  /**
+   * Restricts conversation workflow to Open and Resolved.
+   * @type {boolean}
+   */
+  const twoStateConversations = config.twoStateConversations === 'true';
+
   return {
     hostURL,
     vapidPublicKey,
@@ -49,5 +55,6 @@ export function useConfig() {
     isEnterprise,
     enterprisePlanName,
     inboxEventsEnabled,
+    twoStateConversations,
   };
 }

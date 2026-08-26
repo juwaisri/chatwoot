@@ -10,8 +10,10 @@ vi.mock('shared/helpers/mitt');
 
 describe('useBulkActionsHotKeys', () => {
   let store;
+  const originalChatwootConfig = window.chatwootConfig;
 
   beforeEach(() => {
+    window.chatwootConfig = {};
     store = {
       getters: {
         'bulkActions/getSelectedConversationIds': [],
@@ -25,6 +27,10 @@ describe('useBulkActionsHotKeys', () => {
 
     useI18n.mockReturnValue({ t: vi.fn(key => key) });
     emitter.emit = vi.fn();
+  });
+
+  afterAll(() => {
+    window.chatwootConfig = originalChatwootConfig;
   });
 
   it('should return bulk actions when conversations are selected', () => {
@@ -66,6 +72,23 @@ describe('useBulkActionsHotKeys', () => {
     expect(snoozeAction.children).toEqual(
       Object.values(wootConstants.SNOOZE_OPTIONS)
     );
+  });
+
+  it('only exposes open and resolved bulk actions in two-state mode', () => {
+    window.chatwootConfig = { twoStateConversations: 'true' };
+    store.getters['bulkActions/getSelectedConversationIds'] = [1, 2, 3];
+
+    const { bulkActionsHotKeys } = useBulkActionsHotKeys();
+
+    expect(
+      bulkActionsHotKeys.value.find(
+        action => action.id === 'bulk_action_snooze_conversation'
+      )
+    ).toBeUndefined();
+    expect(bulkActionsHotKeys.value.map(action => action.id)).toEqual([
+      'bulk_action_reopen_conversation',
+      'bulk_action_resolve_conversation',
+    ]);
   });
 
   it('should create handlers for reopen and resolve actions', () => {

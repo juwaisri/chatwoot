@@ -26,7 +26,10 @@ vi.mock('vue-i18n');
 vi.mock('dashboard/helper/automationHelper');
 
 describe('useAutomation', () => {
+  const originalChatwootConfig = window.chatwootConfig;
+
   beforeEach(() => {
+    window.chatwootConfig = {};
     useStoreGetters.mockReturnValue({
       'attributes/getAttributes': { value: customAttributes },
       'attributes/getAttributesByModel': {
@@ -109,6 +112,10 @@ describe('useAutomation', () => {
     });
   });
 
+  afterAll(() => {
+    window.chatwootConfig = originalChatwootConfig;
+  });
+
   it('initializes computed properties correctly', () => {
     const {
       agents: computedAgents,
@@ -127,6 +134,21 @@ describe('useAutomation', () => {
     expect(computedLabels.value).toEqual(labels);
     expect(computedTeams.value).toEqual(teams);
     expect(computedSlaPolicies.value).toEqual(slaPolicies);
+  });
+
+  it('removes pending and snooze actions in two-state mode', () => {
+    window.chatwootConfig = { twoStateConversations: 'true' };
+
+    const { automationTypes } = useAutomation();
+
+    Object.values(automationTypes).forEach(type => {
+      expect(type.actions).not.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ key: 'pending_conversation' }),
+          expect.objectContaining({ key: 'snooze_conversation' }),
+        ])
+      );
+    });
   });
 
   it('appends new condition and action correctly', () => {

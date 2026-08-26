@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import languages from 'dashboard/components/widgets/conversation/advancedFilterItems/languages';
 import countries from 'shared/constants/countries';
 import { useStoreGetters, useMapGetter } from 'dashboard/composables/store';
+import { useConfig } from 'dashboard/composables/useConfig';
 
 import {
   getActionOptions,
@@ -20,6 +21,7 @@ import {
 export default function useAutomationValues() {
   const getters = useStoreGetters();
   const { t } = useI18n();
+  const { twoStateConversations } = useConfig();
   const agents = useMapGetter('agents/getVerifiedAgents');
   const campaigns = useMapGetter('campaigns/getAllCampaigns');
   const contacts = useMapGetter('contacts/getContacts');
@@ -34,13 +36,19 @@ export default function useAutomationValues() {
   ]);
 
   const statusFilterItems = computed(() => {
-    return {
+    const statuses = {
       open: {
         TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.open.TEXT'),
       },
       resolved: {
         TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.resolved.TEXT'),
       },
+    };
+
+    if (twoStateConversations) return statuses;
+
+    return {
+      ...statuses,
       pending: {
         TEXT: t('CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.pending.TEXT'),
       },
@@ -55,13 +63,14 @@ export default function useAutomationValues() {
 
   const statusFilterOptions = computed(() => {
     const statusFilters = statusFilterItems.value;
-    return [
-      ...Object.keys(statusFilters).map(status => ({
-        id: status,
-        name: statusFilters[status].TEXT,
-      })),
-      { id: 'all', name: t('CHAT_LIST.FILTER_ALL') },
-    ];
+    const options = Object.keys(statusFilters).map(status => ({
+      id: status,
+      name: statusFilters[status].TEXT,
+    }));
+
+    return twoStateConversations
+      ? options
+      : [...options, { id: 'all', name: t('CHAT_LIST.FILTER_ALL') }];
   });
 
   const messageTypeOptions = computed(() =>

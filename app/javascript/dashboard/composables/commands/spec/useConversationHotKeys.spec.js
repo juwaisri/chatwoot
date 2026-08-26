@@ -23,8 +23,10 @@ vi.mock('dashboard/composables/useAgentsList');
 
 describe('useConversationHotKeys', () => {
   let store;
+  const originalChatwootConfig = window.chatwootConfig;
 
   beforeEach(() => {
+    window.chatwootConfig = {};
     store = {
       dispatch: vi.fn(),
       getters: {
@@ -54,6 +56,10 @@ describe('useConversationHotKeys', () => {
       agentsList: { value: [] },
       assignableAgents: { value: mockAssignableAgents },
     });
+  });
+
+  afterAll(() => {
+    window.chatwootConfig = originalChatwootConfig;
   });
 
   it('should return the correct computed properties', () => {
@@ -117,6 +123,22 @@ describe('useConversationHotKeys', () => {
       action.id.includes('snooze_conversation')
     );
     expect(snoozeAction).toBeDefined();
+  });
+
+  it('does not expose snooze actions in two-state mode', () => {
+    window.chatwootConfig = { twoStateConversations: 'true' };
+    store.getters.getContextMenuChatId = 1;
+    useMapGetter.mockImplementation(key => ({
+      value: store.getters[key],
+    }));
+
+    const { conversationHotKeys } = useConversationHotKeys();
+
+    expect(
+      conversationHotKeys.value.find(action =>
+        action.id.includes('snooze_conversation')
+      )
+    ).toBeUndefined();
   });
 
   it('should return the correct label actions when there are active labels', () => {

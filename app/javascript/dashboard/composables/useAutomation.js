@@ -2,6 +2,7 @@ import { ref, reactive, computed } from 'vue';
 import { useStoreGetters } from 'dashboard/composables/store';
 import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
+import { useConfig } from 'dashboard/composables/useConfig';
 
 import {
   generateCustomAttributeTypes,
@@ -24,6 +25,7 @@ import {
 export function useAutomation(startValue = null) {
   const getters = useStoreGetters();
   const { t } = useI18n();
+  const { twoStateConversations } = useConfig();
 
   const {
     booleanFilterOptions,
@@ -40,7 +42,16 @@ export function useAutomation(startValue = null) {
   } = useAutomationValues();
 
   const automation = ref(startValue);
-  const automationTypes = reactive(structuredClone(AUTOMATIONS));
+  const automationConfiguration = structuredClone(AUTOMATIONS);
+  if (twoStateConversations) {
+    Object.values(automationConfiguration).forEach(configuration => {
+      configuration.actions = configuration.actions.filter(
+        action =>
+          !['pending_conversation', 'snooze_conversation'].includes(action.key)
+      );
+    });
+  }
+  const automationTypes = reactive(automationConfiguration);
   const eventName = computed(() => automation.value?.event_name);
 
   /**

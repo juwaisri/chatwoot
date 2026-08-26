@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useConfig } from 'dashboard/composables/useConfig';
 import wootConstants from 'dashboard/constants/globals';
 
 import {
@@ -58,6 +59,7 @@ const OPEN_CONVERSATION_BULK_ACTIONS = [
 
 export function useBulkActionsHotKeys() {
   const { t } = useI18n();
+  const { twoStateConversations } = useConfig();
 
   const selectedConversations = useMapGetter(
     'bulkActions/getSelectedConversationIds'
@@ -75,7 +77,7 @@ export function useBulkActionsHotKeys() {
     let actions = [];
     if (selectedConversations.value.length > 0) {
       actions = [
-        ...SNOOZE_CONVERSATION_BULK_ACTIONS,
+        ...(twoStateConversations ? [] : SNOOZE_CONVERSATION_BULK_ACTIONS),
         ...RESOLVED_CONVERSATION_BULK_ACTIONS,
         ...OPEN_CONVERSATION_BULK_ACTIONS,
       ];

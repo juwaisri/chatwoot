@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import { emitter } from 'shared/helpers/mitt';
 import { useConversationLabels } from 'dashboard/composables/useConversationLabels';
 import { useCaptain } from 'dashboard/composables/useCaptain';
+import { useConfig } from 'dashboard/composables/useConfig';
 import { useAgentsList } from 'dashboard/composables/useAgentsList';
 import { CMD_AI_ASSIST } from 'dashboard/helper/commandbar/events';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
@@ -138,6 +139,7 @@ export function useConversationHotKeys() {
   const { t } = useI18n();
   const store = useStore();
   const route = useRoute();
+  const { twoStateConversations } = useConfig();
 
   const {
     activeLabels,
@@ -201,7 +203,9 @@ export function useConversationHotKeys() {
 
     let actions = [];
     if (isOpen) {
-      actions = [...OPEN_CONVERSATION_ACTIONS, ...SNOOZE_CONVERSATION_ACTIONS];
+      actions = twoStateConversations
+        ? OPEN_CONVERSATION_ACTIONS
+        : [...OPEN_CONVERSATION_ACTIONS, ...SNOOZE_CONVERSATION_ACTIONS];
     } else if (isResolved || isSnoozed) {
       actions = RESOLVED_CONVERSATION_ACTIONS;
     }
@@ -368,7 +372,9 @@ export function useConversationHotKeys() {
 
   const shouldShowSnoozeOption = computed(() => {
     return (
-      isAConversationRoute(route.name, true, false) && contextMenuChatId.value
+      !twoStateConversations &&
+      isAConversationRoute(route.name, true, false) &&
+      contextMenuChatId.value
     );
   });
 

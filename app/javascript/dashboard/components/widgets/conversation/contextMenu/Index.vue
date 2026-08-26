@@ -1,6 +1,7 @@
 <script>
 import { mapGetters } from 'vuex';
 import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useConfig } from 'dashboard/composables/useConfig';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import {
@@ -85,8 +86,10 @@ export default {
   ],
   setup() {
     const { isAdmin } = useAdmin();
+    const { twoStateConversations } = useConfig();
     return {
       isAdmin,
+      twoStateConversations,
     };
   },
   data() {
@@ -220,7 +223,20 @@ export default {
     },
     showSnooze() {
       // Don't show snooze if the conversation is already snoozed/resolved/pending
-      return this.status === wootConstants.STATUS_TYPE.OPEN;
+      return (
+        !this.twoStateConversations &&
+        this.status === wootConstants.STATUS_TYPE.OPEN
+      );
+    },
+    availableStatusMenuConfig() {
+      if (!this.twoStateConversations) return this.statusMenuConfig;
+
+      return this.statusMenuConfig.filter(option =>
+        [
+          wootConstants.STATUS_TYPE.OPEN,
+          wootConstants.STATUS_TYPE.RESOLVED,
+        ].includes(option.key)
+      );
     },
     filteredLabels() {
       const labels = this.labelSearchQuery
@@ -313,7 +329,7 @@ export default {
       <hr class="m-1 rounded border-b border-n-weak dark:border-n-weak" />
     </template>
     <template v-if="isAllowed([MENU.STATUS, MENU.SNOOZE])">
-      <template v-for="option in statusMenuConfig">
+      <template v-for="option in availableStatusMenuConfig">
         <MenuItem
           v-if="show(option.key) && isAllowed([MENU.STATUS])"
           :key="option.key"
