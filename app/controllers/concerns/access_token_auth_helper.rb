@@ -51,5 +51,4 @@ module AccessTokenAuthHelper
     params[:controller] == 'api/v1/accounts/conversations/mogadra_ai_burst_contents' &&
       params[:action] == 'show'
   end
-
 end

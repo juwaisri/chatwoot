@@ -63,7 +63,7 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
     second = create(:message, account: account, inbox: inbox, conversation: conversation, sender: contact, content: 'الثاني')
     clear_enqueued_jobs
     attributes_before = conversation.reload.attributes
-    counts_before = [Message.count, MogadraAiDeliveryReceipt.count, MogadraAiOwnershipOperation.count]
+    message_count_before = Message.count
 
     with_modified_env(environment) do
       get "#{path}?inbox_id=#{inbox.id}&message_ids=#{second.id},#{first.id}", headers: headers
@@ -91,7 +91,7 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
       ]
     )
     expect(response.body).not_to include(contact.name, contact.email.to_s, 'content_attributes', 'source_id', 'attachments')
-    expect([Message.count, MogadraAiDeliveryReceipt.count, MogadraAiOwnershipOperation.count]).to eq(counts_before)
+    expect(Message.count).to eq(message_count_before)
     expect(conversation.reload.attributes).to eq(attributes_before)
     expect(enqueued_jobs).to be_empty
   end
@@ -118,14 +118,6 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
     message = create(:message, account: account, inbox: inbox, conversation: conversation, sender: contact)
     other_bot = create(:agent_bot, account: account)
     user = create(:user, account: account)
-    MogadraAiOwnershipBinding.create!(
-      account: account,
-      inbox: inbox,
-      agent_bot: writer_agent_bot,
-      office_team: create(:team, account: account),
-      bot_team: create(:team, account: account),
-      open_only: true
-    )
     query_path = "#{path}?inbox_id=#{inbox.id}&message_ids=#{message.id}"
 
     with_modified_env(environment) do
@@ -142,23 +134,25 @@ RSpec.describe 'Mogadra Chat-AI exact burst content API', type: :request do
   end
 
   it 'denies the reader AgentBot from write and generic APIs even while burst reads are disabled', :aggregate_failures do
-    delivery_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/mogadra_ai_delivery"
-    ownership_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/mogadra_ai_ownership_mirror"
     messages_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/messages"
-    counts_before = [Message.count, MogadraAiDeliveryReceipt.count, MogadraAiOwnershipOperation.count]
+    assignments_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/assignments"
+    labels_path = "/api/v1/accounts/#{account.id}/conversations/#{conversation.display_id}/labels"
+    message_count_before = Message.count
+    conversation_before = conversation.reload.attributes
 
     with_modified_env(environment.merge('MOGADRA_AI_BURST_CONTENT_ENABLED' => 'false')) do
-      post delivery_path, params: {}, headers: headers, as: :json
-      expect(response).to have_http_status(:unauthorized)
-
-      post ownership_path, params: {}, headers: headers, as: :json
-      expect(response).to have_http_status(:unauthorized)
-
       post messages_path, params: { content: 'must not be created' }, headers: headers, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      post assignments_path, params: { assignee_id: create(:user, account: account).id }, headers: headers, as: :json
+      expect(response).to have_http_status(:unauthorized)
+
+      post labels_path, params: { labels: ['must-not-be-added'] }, headers: headers, as: :json
       expect(response).to have_http_status(:unauthorized)
     end
 
-    expect([Message.count, MogadraAiDeliveryReceipt.count, MogadraAiOwnershipOperation.count]).to eq(counts_before)
+    expect(Message.count).to eq(message_count_before)
+    expect(conversation.reload.attributes).to eq(conversation_before)
   end
 
   it 'rejects malformed, duplicate and extra query parameters without returning partial data' do

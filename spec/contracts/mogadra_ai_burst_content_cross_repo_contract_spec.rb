@@ -133,7 +133,6 @@ RSpec.describe 'Mogadra Chat-AI burst content cross-repository contract', type: 
     clear_performed_jobs
     conversation_before = conversation.reload.attributes
     message_count_before = Message.count
-    binding_count_before = MogadraAiOwnershipBinding.count
 
     capability = captured_get("#{path}?mode=capability&inbox_id=#{inbox.id}")
     exact_content = captured_get("#{path}?inbox_id=#{inbox.id}&message_ids=#{requested_message_ids.join(',')}")
@@ -167,7 +166,6 @@ RSpec.describe 'Mogadra Chat-AI burst content cross-repository contract', type: 
       eq('status' => 404, 'body' => { 'error' => 'burst_content_member_not_found' })
     )
     expect(Message.count).to eq(message_count_before)
-    expect(MogadraAiOwnershipBinding.count).to eq(binding_count_before)
     expect(conversation.reload.attributes).to eq(conversation_before)
     expect(enqueued_jobs).to be_empty
     expect(performed_jobs).to be_empty

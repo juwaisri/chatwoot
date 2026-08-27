@@ -24,9 +24,7 @@ class MogadraAi::BurstContentConfiguration
     end
 
     ownership_writer_id = optional_positive_integer(ENV.fetch(OWNERSHIP_WRITER_ID_ENV, ''))
-    if ownership_writer_id == values.fetch(:reader_agent_bot_id)
-      raise UnreadyError, 'mogadra_ai_burst_content_reader_writer_collision'
-    end
+    raise UnreadyError, 'mogadra_ai_burst_content_reader_writer_collision' if ownership_writer_id == values.fetch(:reader_agent_bot_id)
 
     new(**values)
   end

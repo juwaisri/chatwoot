@@ -195,12 +195,11 @@ RSpec.describe MogadraAi::BurstContentService do
     end.to raise_error(described_class::MemberRejected, 'burst_content_member_invalid')
   end
 
-  it 'requires the exact configured reader AgentBot and no ownership binding or active inbox link' do
+  it 'requires the exact configured reader AgentBot and no active inbox link' do
     message = create(:message, account: account, inbox: inbox, conversation: conversation, sender: contact)
     other_bot = create(:agent_bot, account: account)
     forbidden_service = described_class.new(conversation: conversation, actor: other_bot, configuration: configuration)
 
-    expect(MogadraAiOwnershipBinding.where(account_id: account.id, inbox_id: inbox.id)).not_to exist
     expect(AgentBotInbox.where(account_id: account.id, inbox_id: inbox.id, agent_bot_id: reader_agent_bot.id)).not_to exist
     expect(service.perform(raw_query: "inbox_id=#{inbox.id}&message_ids=#{message.id}").dig(:messages, 0, :id)).to eq(message.id)
 
