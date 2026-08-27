@@ -8,19 +8,25 @@ import {
 } from '@tanstack/vue-table';
 import { useI18n } from 'vue-i18n';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { formatTime } from '@chatwoot/utils';
 
 import Spinner from 'shared/components/Spinner.vue';
 import EmptyState from 'dashboard/components/widgets/EmptyState.vue';
 import Table from 'dashboard/components/table/Table.vue';
 import Pagination from 'dashboard/components/table/Pagination.vue';
 import AgentCell from './AgentCell.vue';
+import { buildStaffPerformanceRows } from './staffPerformance';
 
-const { agents, agentMetrics } = defineProps({
+const { agents, agentMetrics, agentSummaries } = defineProps({
   agents: {
     type: Array,
     default: () => [],
   },
   agentMetrics: {
+    type: Array,
+    default: () => [],
+  },
+  agentSummaries: {
     type: Array,
     default: () => [],
   },
@@ -45,31 +51,8 @@ const handlePageSizeChange = pageSize => {
   updateUISettings({ [AGENT_TABLE_PAGE_SIZE_KEY]: pageSize });
 };
 
-const getAgentMetrics = id =>
-  agentMetrics.find(metrics => metrics.assignee_id === Number(id)) || {};
-
 const tableData = computed(() =>
-  agents
-    .map(agent => {
-      const metric = getAgentMetrics(agent.id);
-      return {
-        agent: agent.available_name || agent.name,
-        email: agent.email,
-        thumbnail: agent.thumbnail,
-        open: metric.open || 0,
-        unattended: metric.unattended || 0,
-        status: agent.availability_status,
-      };
-    })
-    .sort((a, b) => {
-      // First sort by open tickets (descending)
-      const openDiff = b.open - a.open;
-      // If open tickets are equal, sort by name (ascending)
-      if (openDiff === 0) {
-        return a.agent.localeCompare(b.agent);
-      }
-      return openDiff;
-    })
+  buildStaffPerformanceRows({ agents, agentMetrics, agentSummaries })
 );
 
 const defaulSpanRender = cellProps =>
@@ -84,6 +67,14 @@ const defaulSpanRender = cellProps =>
     cellProps.getValue() ? cellProps.getValue() : '---'
   );
 
+const countRender = cellProps =>
+  h('span', cellProps.getValue() === null ? '---' : cellProps.getValue());
+
+const durationRender = cellProps => {
+  const value = cellProps.getValue();
+  return h('span', value === null ? '---' : formatTime(value));
+};
+
 const columnHelper = createColumnHelper();
 const columns = [
   columnHelper.accessor('agent', {
@@ -93,14 +84,44 @@ const columns = [
     size: 250,
   }),
   columnHelper.accessor('open', {
-    header: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.OPEN'),
+    header: `${t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.OPEN')} (${t('OVERVIEW_REPORTS.LIVE')})`,
     cell: defaulSpanRender,
     size: 100,
   }),
   columnHelper.accessor('unattended', {
-    header: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.UNATTENDED'),
+    header: `${t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.UNATTENDED')} (${t('OVERVIEW_REPORTS.LIVE')})`,
     cell: defaulSpanRender,
     size: 100,
+  }),
+  columnHelper.accessor('status', {
+    header: t('OVERVIEW_REPORTS.AGENT_CONVERSATIONS.TABLE_HEADER.STATUS'),
+    cell: defaulSpanRender,
+    size: 110,
+  }),
+  columnHelper.accessor('conversationsCount', {
+    header: t('SUMMARY_REPORTS.CONVERSATIONS'),
+    cell: countRender,
+    size: 120,
+  }),
+  columnHelper.accessor('avgFirstResponseTime', {
+    header: t('SUMMARY_REPORTS.AVG_FIRST_RESPONSE_TIME'),
+    cell: durationRender,
+    size: 170,
+  }),
+  columnHelper.accessor('avgReplyTime', {
+    header: t('SUMMARY_REPORTS.AVG_REPLY_TIME'),
+    cell: durationRender,
+    size: 150,
+  }),
+  columnHelper.accessor('avgResolutionTime', {
+    header: t('SUMMARY_REPORTS.AVG_RESOLUTION_TIME'),
+    cell: durationRender,
+    size: 170,
+  }),
+  columnHelper.accessor('resolutionsCount', {
+    header: t('SUMMARY_REPORTS.RESOLUTION_COUNT'),
+    cell: countRender,
+    size: 120,
   }),
 ];
 
@@ -122,7 +143,9 @@ const table = useVueTable({
 
 <template>
   <div class="flex flex-col flex-1">
-    <Table :table="table" class="max-h-[calc(100vh-21.875rem)]" />
+    <div class="max-w-full overflow-x-auto">
+      <Table :table="table" class="max-h-[calc(100vh-21.875rem)]" />
+    </div>
     <Pagination
       class="mt-2"
       :table="table"
