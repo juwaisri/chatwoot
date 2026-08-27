@@ -19,7 +19,7 @@ class SuperAdmin::DashboardController < SuperAdmin::ApplicationController
         inboxesCount: number_with_delimiter(Inbox.count),
         conversationsCount: number_with_delimiter(conversations_count_estimate)
       }
-    end
+    end.merge(staffOperations: SuperAdmin::Dashboard::StaffOperations.new.build)
   end
 
   # Exact COUNT(*) scans the whole table; the planner estimate is instant
