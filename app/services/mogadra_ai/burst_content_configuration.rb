@@ -36,6 +36,12 @@ class MogadraAi::BurstContentConfiguration
     reader_id.present? && actor.is_a?(AgentBot) && actor.id == reader_id
   end
 
+  def self.frontend_origin!
+    MogadraAi::OwnerShadowMediaOrigin.parse!(ENV.fetch('FRONTEND_URL', '')).to_s
+  rescue MogadraAi::OwnerShadowMediaOrigin::Invalid
+    raise UnreadyError, 'mogadra_ai_burst_content_frontend_origin_invalid'
+  end
+
   def self.route_accessible?(actor:, account_id:, conversation_display_id:)
     return false unless reader_agent_bot?(actor)
 
