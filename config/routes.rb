@@ -179,6 +179,8 @@ Rails.application.routes.draw do
               resources :assignments, only: [:create]
               resources :labels, only: [:create, :index]
               resource :mogadra_ai_burst_content, only: [:show]
+              resource :mogadra_ai_owner_shadow_identity,
+                       only: [:show], controller: :mogadra_ai_owner_shadow_identity
               resource :mogadra_ai_owner_shadow_media, only: [:show]
               resource :participants, only: [:show, :create, :update, :destroy]
               resource :direct_uploads, only: [:create]

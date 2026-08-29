@@ -33,6 +33,8 @@ RSpec.describe 'Mogadra Chat-AI owner-shadow exact media API', type: :request do
       'MOGADRA_AI_BURST_CONTENT_ACCOUNT_ID' => account.id.to_s,
       'MOGADRA_AI_BURST_CONTENT_INBOX_ID' => inbox.id.to_s,
       'MOGADRA_AI_BURST_CONTENT_READER_AGENT_BOT_ID' => reader_agent_bot.id.to_s,
+      'MOGADRA_AI_OWNER_SHADOW_CONTACT_ID' => contact.id.to_s,
+      'MOGADRA_AI_OWNER_SHADOW_CONVERSATION_ID' => conversation.display_id.to_s,
       'MOGADRA_AI_OWNERSHIP_MIRROR_ENABLED' => 'false',
       'MOGADRA_AI_OWNERSHIP_AGENT_BOT_ID' => writer_agent_bot.id.to_s
     }
@@ -172,11 +174,13 @@ RSpec.describe 'Mogadra Chat-AI owner-shadow exact media API', type: :request do
     expect(conversation.reload.attributes).to eq(conversation_before)
   end
 
-  it 'fails unready when disabled, the reader collides with the writer, or the frontend origin is unsafe' do
+  it 'fails unready when disabled, exact scope is missing, the reader collides with the writer, or the frontend origin is unsafe' do
     capability_query = URI.encode_www_form(mode: 'capability', inbox_id: inbox.id, contact_id: contact.id)
 
     [
       environment.merge('MOGADRA_AI_BURST_CONTENT_ENABLED' => 'false'),
+      environment.except('MOGADRA_AI_OWNER_SHADOW_CONTACT_ID'),
+      environment.except('MOGADRA_AI_OWNER_SHADOW_CONVERSATION_ID'),
       environment.merge('MOGADRA_AI_OWNERSHIP_AGENT_BOT_ID' => reader_agent_bot.id.to_s),
       environment.merge('FRONTEND_URL' => 'http://chat.example.test')
     ].each do |invalid_environment|

@@ -50,6 +50,7 @@ module AccessTokenAuthHelper
   def mogadra_ai_reader_endpoint?
     %w[
       api/v1/accounts/conversations/mogadra_ai_burst_contents
+      api/v1/accounts/conversations/mogadra_ai_owner_shadow_identity
       api/v1/accounts/conversations/mogadra_ai_owner_shadow_media
     ].include?(params[:controller]) && params[:action] == 'show'
   end

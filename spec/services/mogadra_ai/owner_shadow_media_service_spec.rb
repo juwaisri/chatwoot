@@ -9,10 +9,12 @@ RSpec.describe MogadraAi::OwnerShadowMediaService do
     create(:conversation, account: account, inbox: inbox, contact: contact, status: :open)
   end
   let(:configuration) do
-    MogadraAi::BurstContentConfiguration.new(
+    MogadraAi::OwnerShadowReadConfiguration.new(
       account_id: account.id,
       inbox_id: inbox.id,
-      reader_agent_bot_id: reader_agent_bot.id
+      reader_agent_bot_id: reader_agent_bot.id,
+      contact_id: contact.id,
+      conversation_id: conversation.display_id
     )
   end
   let(:service) do
@@ -209,6 +211,31 @@ RSpec.describe MogadraAi::OwnerShadowMediaService do
         raw_query: "mode=capability&inbox_id=#{other_account_inbox.id}&contact_id=#{other_account_contact.id}"
       )
     end.to raise_error(described_class::Forbidden, 'owner_shadow_media_actor_forbidden')
+  end
+
+  it 'rejects another conversation for the same configured contact' do
+    other_conversation = create(:conversation, account: account, inbox: inbox, contact: contact)
+    other_message = create(
+      :message,
+      :with_attachment,
+      account: account,
+      inbox: inbox,
+      conversation: other_conversation,
+      sender: contact
+    )
+    other_service = described_class.new(
+      conversation: other_conversation,
+      actor: reader_agent_bot,
+      configuration: configuration,
+      frontend_origin: 'https://chat.example.test'
+    )
+
+    expect do
+      other_service.perform(
+        raw_query: "inbox_id=#{inbox.id}&contact_id=#{contact.id}&message_ids=#{other_message.id}" \
+                   "&attachment_refs=chatwoot:message:#{other_message.id}:attachment:1"
+      )
+    end.to raise_error(described_class::MemberRejected, 'owner_shadow_media_scope_invalid')
   end
 
   it 'rejects missing attachment ordinals without returning a neighboring attachment' do

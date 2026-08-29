@@ -83,7 +83,8 @@ class MogadraAi::OwnerShadowMediaService
   def validate_scope!(values)
     inbox_id = strict_database_id(values.fetch('inbox_id'))
     contact_id = strict_database_id(values.fetch('contact_id'))
-    valid = inbox_id == conversation.inbox_id && contact_id == conversation.contact_id &&
+    valid = inbox_id == configuration.inbox_id && contact_id == configuration.contact_id &&
+            conversation.display_id == configuration.conversation_id && conversation.contact_id == configuration.contact_id &&
             Contact.exists?(id: contact_id, account_id: conversation.account_id)
     raise MemberRejected, 'owner_shadow_media_scope_invalid' unless valid
 

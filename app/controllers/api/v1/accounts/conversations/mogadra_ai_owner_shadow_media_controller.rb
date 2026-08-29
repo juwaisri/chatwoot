@@ -1,5 +1,5 @@
 class Api::V1::Accounts::Conversations::MogadraAiOwnerShadowMediaController < Api::V1::Accounts::Conversations::BaseController
-  rescue_from MogadraAi::BurstContentConfiguration::UnreadyError, with: :render_unready
+  rescue_from MogadraAi::OwnerShadowReadConfiguration::UnreadyError, with: :render_unready
   rescue_from MogadraAi::OwnerShadowMediaService::Forbidden, with: :render_forbidden
 
   def show
@@ -18,12 +18,12 @@ class Api::V1::Accounts::Conversations::MogadraAiOwnerShadowMediaController < Ap
   private
 
   def media_service
-    configuration = MogadraAi::BurstContentConfiguration.load!
+    configuration = MogadraAi::OwnerShadowReadConfiguration.load!
     MogadraAi::OwnerShadowMediaService.new(
       conversation: @conversation,
       actor: Current.user,
       configuration: configuration,
-      frontend_origin: MogadraAi::BurstContentConfiguration.frontend_origin!
+      frontend_origin: MogadraAi::OwnerShadowReadConfiguration.frontend_origin!
     )
   end
 
