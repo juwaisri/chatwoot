@@ -90,7 +90,7 @@ RSpec.describe MogadraAi::OwnerShadowMediaService do
         ordinal: 1,
         file_type: 'image',
         content_type: 'image/png',
-        data_url: a_string_matching(%r{\Ahttps://chat\.example\.test/rails/active_storage/blobs/redirect/}),
+        data_url: a_string_matching(%r{\Ahttps://chat\.example\.test/rails/active_storage/blobs/proxy/}),
         file_size: requested.file.byte_size
       }
     )

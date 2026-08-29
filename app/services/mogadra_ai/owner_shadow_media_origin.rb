@@ -1,7 +1,7 @@
 require 'uri'
 
 class MogadraAi::OwnerShadowMediaOrigin
-  ACTIVE_STORAGE_PATH_PREFIX = '/rails/active_storage/blobs/redirect/'.freeze
+  ACTIVE_STORAGE_PATH_PREFIX = '/rails/active_storage/blobs/proxy/'.freeze
 
   class Invalid < StandardError; end
 
@@ -27,7 +27,7 @@ class MogadraAi::OwnerShadowMediaOrigin
   end
 
   def signed_active_storage_url(file)
-    url = Rails.application.routes.url_helpers.rails_service_blob_url(
+    url = Rails.application.routes.url_helpers.rails_service_blob_proxy_url(
       file.blob.signed_id,
       'media',
       host: uri.host,

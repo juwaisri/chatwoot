@@ -90,7 +90,7 @@ RSpec.describe 'Mogadra Chat-AI owner-shadow exact media API', type: :request do
         'ordinal' => 1,
         'file_type' => 'image',
         'content_type' => 'image/png',
-        'data_url' => a_string_matching(%r{\Ahttps://chat\.example\.test/rails/active_storage/blobs/redirect/}),
+        'data_url' => a_string_matching(%r{\Ahttps://chat\.example\.test/rails/active_storage/blobs/proxy/}),
         'file_size' => message.attachments.first.file.byte_size
       }
     )
