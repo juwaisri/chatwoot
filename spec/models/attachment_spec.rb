@@ -32,6 +32,23 @@ RSpec.describe Attachment do
     end
   end
 
+  describe 'file_url' do
+    it 'uses a stable proxy URL for images' do
+      attachment = message.attachments.create!(account_id: message.account_id, file_type: :image)
+      attachment.file.attach(io: Rails.root.join('spec/assets/avatar.png').open, filename: 'avatar.png', content_type: 'image/png')
+
+      expect(URI.parse(attachment.file_url).path).to include('/rails/active_storage/blobs/proxy/')
+    end
+
+    it 'keeps the redirect URL for non-image attachments' do
+      attachment = message.attachments.new(account_id: message.account_id, file_type: :file)
+      attachment.file.attach(io: StringIO.new('fake pdf'), filename: 'test.pdf', content_type: 'application/pdf')
+      attachment.save!
+
+      expect(URI.parse(attachment.file_url).path).to include('/rails/active_storage/blobs/redirect/')
+    end
+  end
+
   describe 'with_attached_file?' do
     it 'returns true if its an attachment with file' do
       attachment = message.attachments.new(account_id: message.account_id, file_type: :image)
@@ -75,7 +92,7 @@ RSpec.describe Attachment do
       attachment = message.attachments.create!(account_id: message.account_id, file_type: :image)
       attachment.file.attach(io: StringIO.new('fake image'), filename: 'test.jpg', content_type: 'image/jpeg')
 
-      expect(attachment.thumb_url).to be_present
+      expect(URI.parse(attachment.thumb_url).path).to include('/rails/active_storage/representations/proxy/')
     end
 
     it 'handles unrepresentable images gracefully' do
