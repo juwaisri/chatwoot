@@ -73,6 +73,49 @@ RSpec.describe AutomationRules::ActionService do
         expect(message_builder).not_to receive(:perform)
         described_class.new(rule, account, conversation).perform
       end
+
+      it 'uses an approved static WhatsApp template when its body exactly matches the automation message' do
+        whatsapp_channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false)
+        whatsapp_conversation = create(:conversation, account: account, inbox: whatsapp_channel.inbox)
+        content = 'Thank you for contacting us! Your request has been processed successfully. Have a great day! 🙂'
+        rule.update!(actions: [{ action_name: 'send_message', action_params: [content] }])
+
+        expect(Messages::MessageBuilder).to receive(:new).with(
+          nil,
+          whatsapp_conversation,
+          hash_including(
+            content: content,
+            template_params: {
+              name: 'test_no_params_template',
+              namespace: 'ed41a221_133a_4558_a1d6_192960e3aee9',
+              language: 'en',
+              category: 'UTILITY',
+              processed_params: {}
+            }
+          )
+        ).and_return(message_builder)
+        expect(message_builder).to receive(:perform)
+
+        described_class.new(rule, account, whatsapp_conversation).perform
+      end
+
+      it 'keeps a nonmatching WhatsApp automation message as free-form content' do
+        whatsapp_channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false)
+        whatsapp_conversation = create(:conversation, account: account, inbox: whatsapp_channel.inbox)
+        rule.update!(actions: [{ action_name: 'send_message', action_params: ['Different content'] }])
+
+        expect(Messages::MessageBuilder).to receive(:new).with(
+          nil,
+          whatsapp_conversation,
+          hash_including(content: 'Different content')
+        ) do |_sender, _conversation, params|
+          expect(params).not_to have_key(:template_params)
+          message_builder
+        end
+        expect(message_builder).to receive(:perform)
+
+        described_class.new(rule, account, whatsapp_conversation).perform
+      end
     end
 
     describe '#perform with send_email_to_team action' do

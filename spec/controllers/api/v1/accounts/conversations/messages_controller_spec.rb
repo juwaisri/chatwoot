@@ -238,6 +238,13 @@ RSpec.describe 'Conversation Messages API', type: :request do
         expect(message.reload.content).to eq 'This message was deleted'
         expect(message.reload.deleted).to be true
         expect(message.reload.content_attributes['bcc_emails']).to be_nil
+        expect(message.reload.content_attributes['mogadra_delete_audit']).to include(
+          'actor_type' => 'User',
+          'actor_id' => agent.id,
+          'request_id' => be_present,
+          'deleted_at' => be_present
+        )
+        expect { Time.iso8601(message.reload.content_attributes.dig('mogadra_delete_audit', 'deleted_at')) }.not_to raise_error
       end
 
       it 'deletes interactive messages' do

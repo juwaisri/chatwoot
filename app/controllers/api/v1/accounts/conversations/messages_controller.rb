@@ -19,10 +19,18 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   def destroy
+    deletion_audit = message_deletion_audit
+
     ActiveRecord::Base.transaction do
-      message.update!(content: I18n.t('conversations.messages.deleted'), content_type: :text, content_attributes: { deleted: true })
+      message.update!(
+        content: I18n.t('conversations.messages.deleted'),
+        content_type: :text,
+        content_attributes: { deleted: true, mogadra_delete_audit: deletion_audit }
+      )
       message.attachments.destroy_all
     end
+
+    log_message_deletion(deletion_audit)
   end
 
   def retry
@@ -55,6 +63,23 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
   end
 
   private
+
+  def message_deletion_audit
+    actor = Current.user || @resource
+    {
+      actor_type: actor.class.base_class.name,
+      actor_id: actor.id,
+      request_id: request.request_id,
+      deleted_at: Time.current.utc.iso8601(6)
+    }
+  end
+
+  def log_message_deletion(deletion_audit)
+    Rails.logger.info(
+      "message_deleted account_id=#{message.account_id} conversation_id=#{@conversation.display_id} message_id=#{message.id} " \
+      "actor_type=#{deletion_audit[:actor_type]} actor_id=#{deletion_audit[:actor_id]} request_id=#{deletion_audit[:request_id]}"
+    )
+  end
 
   def message
     @message ||= @conversation.messages.find(permitted_params[:id])

@@ -43,8 +43,42 @@ class AutomationRules::ActionService < ActionService
   def send_message(message)
     return if conversation_a_tweet?
 
-    params = { content: message[0], private: false, content_attributes: { automation_rule_id: @rule.id } }
+    content = message[0]
+    params = { content: content, private: false, content_attributes: { automation_rule_id: @rule.id } }
+    template_params = matching_static_whatsapp_template(content)
+    params[:template_params] = template_params if template_params
     Messages::MessageBuilder.new(nil, @conversation, params).perform
+  end
+
+  def matching_static_whatsapp_template(content)
+    return unless @conversation.inbox.whatsapp?
+
+    template = @conversation.inbox.channel.message_templates.find do |candidate|
+      exact_static_body_template?(candidate, content)
+    end
+    return if template.blank?
+
+    {
+      name: template['name'],
+      namespace: template['namespace'],
+      language: template['language'],
+      category: template['category'],
+      processed_params: {}
+    }
+  end
+
+  def exact_static_body_template?(candidate, content)
+    components = candidate['components']
+    return false unless components.is_a?(Array) && components.one?
+
+    body = components.first
+    text = body['text'].to_s
+    [
+      candidate['status'].to_s.casecmp?('approved'),
+      body['type'] == 'BODY',
+      text.exclude?('{{'),
+      text == content
+    ].all?
   end
 
   def add_private_note(message)
