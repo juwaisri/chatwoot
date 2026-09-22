@@ -73,6 +73,13 @@ const currentContact = computed(() =>
   store.getters['contacts/getContact'](props.chat.meta.sender.id)
 );
 
+const customerPhone = computed(
+  () =>
+    currentContact.value?.phone_number ||
+    props.chat.meta?.sender?.phone_number ||
+    ''
+);
+
 const isSnoozed = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
 );
@@ -126,7 +133,7 @@ const copyConversationId = async () => {
 <template>
   <div
     ref="conversationHeader"
-    class="flex flex-col gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 h-24 xl:h-12"
+    class="flex flex-col gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 min-h-24 xl:min-h-16"
   >
     <div
       class="flex items-center justify-start w-full xl:w-auto max-w-full min-w-0 xl:flex-1"
@@ -158,6 +165,16 @@ const copyConversationId = async () => {
             icon="warning"
           />
         </div>
+
+        <span
+          v-if="customerPhone"
+          data-testid="customer-phone"
+          dir="ltr"
+          :aria-label="$t('CONTACT_PANEL.PHONE_NUMBER')"
+          class="text-sm font-medium text-n-slate-12 select-text whitespace-nowrap tabular-nums"
+        >
+          {{ customerPhone }}
+        </span>
 
         <div
           class="flex items-center gap-1 overflow-hidden text-xs conversation--header--actions text-n-slate-11 text-ellipsis whitespace-nowrap"
