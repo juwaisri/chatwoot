@@ -35,7 +35,7 @@ assert 'BUNDLE_WITHOUT=development:test' in base['Config']['Env']
 out.mkdir(mode=0o700)
 context = out / 'source'
 context.mkdir(mode=0o700)
-excluded = ('spec/', 'test/', 'tests/', '.github/', '.gitlab/', '.husky/', '.windsurf/', 'docs/')
+excluded = ('spec/', 'test/', 'tests/', '.github/', '.gitlab/', '.husky/', '.windsurf/', 'docs/', 'log/', 'tmp/')
 files = subprocess.check_output(['git', '-C', str(source), 'ls-files', '-z']).decode().split('\0')[:-1]
 manifest = {}
 
@@ -100,7 +100,7 @@ record = {'base': BASE, 'source_commit': revision, 'source_tree': tree, 'exit': 
 (out / 'result.json').write_text(json.dumps(record, indent=2))
 assert result.returncode == 0 and not container['State']['Running']
 changes = [
-    'ENTRYPOINT []',
+    'ENTRYPOINT ["/usr/bin/env"]',
     'CMD ["bundle","exec","rails","server","-b","0.0.0.0","-p","3000"]',
     'EXPOSE 3000',
     'LABEL org.opencontainers.image.revision=' + revision,
